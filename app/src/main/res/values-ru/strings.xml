@@ -255,6 +255,7 @@
     <string name="settings_tls_padding_size">Размер padding (байты)</string>
     <string name="settings_tls_inactive_reality">Эта настройка не применяется к активному профилю VLESS + REALITY.</string>
     <string name="settings_vpn_core">Ядро VPN</string>
-    <string name="settings_vpn_core_hint">Применяется при следующем подключении. sing-box поддерживает VLESS + REALITY по TCP в режиме VPN.</string>
+    <string name="settings_vpn_core_disconnect_first">Отключите VPN, чтобы сменить ядро.</string>
+    <string name="settings_singbox_tun_stack">sing-box использует встроенный стек TUN.</string>
     <string name="settings_vpn_core_arm64">Для sing-box нужно устройство ARM64.</string>
 </resources>

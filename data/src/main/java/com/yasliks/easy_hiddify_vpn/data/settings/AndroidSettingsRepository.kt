@@ -17,6 +17,7 @@ import com.yasliks.business.settings.SettingsRepository
 import com.yasliks.business.settings.VpnSettings
 import com.yasliks.business.settings.VpnCore
 import com.yasliks.easy_hiddify_vpn.data.vpn.VpnCorePreference
+import com.yasliks.easy_hiddify_vpn.data.vpn.VpnStarter
 import com.yasliks.business.settings.VpnSwitch
 import com.yasliks.database.data.SettingsData
 import com.yasliks.hiddify_library_lib.EasyHiddify
@@ -35,6 +36,7 @@ import javax.inject.Inject
 internal class AndroidSettingsRepository @Inject constructor(
     private val store: DataStore<SettingsData>,
     private val corePreference: VpnCorePreference,
+    private val vpnStarter: VpnStarter,
     hiddify: EasyHiddify,
 ) : SettingsRepository {
     private val vpn = hiddify.settings
@@ -69,7 +71,7 @@ internal class AndroidSettingsRepository @Inject constructor(
         snapshot(stored = stored).copy(vpnCore = core)
     }
 
-    override fun setVpnCore(core: VpnCore) = corePreference.set(core = core)
+    override fun setVpnCore(core: VpnCore) = vpnStarter.setCore(value = core)
 
     override suspend fun setSwitch(
         setting: VpnSwitch,

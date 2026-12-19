@@ -97,13 +97,22 @@ private fun InboundContent(
                         },
                     )
                     BaseHorizontalDivider()
-                    SettingsOptionPicker(
-                        title = stringResource(id = R.string.settings_tun_stack),
-                        selected = state.settings.tunStack,
-                        options = TunStack.entries,
-                        label = { it.label },
-                        onChange = { onEvent(SettingsEvent.ChangeTunStack(stack = it)) },
-                    )
+                    if (state.settings.vpnCore.isSingBox) {
+                        Text(
+                            text = stringResource(id = R.string.settings_singbox_tun_stack),
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            style = VpnTheme.typography.caption,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        SettingsOptionPicker(
+                            title = stringResource(id = R.string.settings_tun_stack),
+                            selected = state.settings.tunStack,
+                            options = TunStack.entries,
+                            label = { it.label },
+                            onChange = { onEvent(SettingsEvent.ChangeTunStack(stack = it)) },
+                        )
+                    }
                 }
             }
             ItemsGroup(title = stringResource(id = R.string.settings_loopback_proxy)) {

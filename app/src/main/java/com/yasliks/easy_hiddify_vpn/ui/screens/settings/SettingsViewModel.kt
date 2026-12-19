@@ -38,6 +38,7 @@ internal class SettingsViewModel @Inject constructor(
     ) { settings, credentialsState, status, savedServers ->
         SettingsUiState(
             settings = settings,
+            vpnCoreLocked = status.connected || status.phase.isTransitioning,
             credentials = if (settings.enableLocalProxy ||
                 ((settings.serviceMode == ServiceMode.PROXY_ONLY || settings.proxyOptions.localEnabled) &&
                     settings.proxyOptions.requireLocalPassword)
@@ -55,6 +56,7 @@ internal class SettingsViewModel @Inject constructor(
         initialValue = SettingsUiState(
             settings = repository.initialSettings,
             credentials = LanCredentialsState.Hidden,
+            vpnCoreLocked = vpn.currentStatus().let { it.connected || it.phase.isTransitioning },
         ),
     )
 

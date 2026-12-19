@@ -280,6 +280,7 @@
     <string name="settings_vpn_core">VPN core</string>
     <string name="settings_core_hiddify" translatable="false">Hiddify</string>
     <string name="settings_core_singbox" translatable="false">sing-box</string>
-    <string name="settings_vpn_core_hint">Applies on the next connection. sing-box supports VLESS + REALITY over TCP in VPN mode.</string>
+    <string name="settings_vpn_core_disconnect_first">Disconnect the VPN to change its core.</string>
+    <string name="settings_singbox_tun_stack">sing-box uses its built-in TUN stack.</string>
     <string name="settings_vpn_core_arm64">sing-box requires an ARM64 device.</string>
 </resources>

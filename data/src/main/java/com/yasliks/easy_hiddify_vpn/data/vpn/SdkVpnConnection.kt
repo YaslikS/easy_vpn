@@ -35,49 +35,55 @@ internal class SdkVpnConnection @Inject constructor(
         )
     }
     override val status = combine(hiddifyStatus, singBox.status, core.core) { hiddify, singBox, selected ->
-        selectStatus(
+        if (useSingBox(
             hiddify = hiddify,
             singBox = singBox,
             singBoxSelected = selected.isSingBox,
-        )
+        )) singBox else hiddify
     }
-    override val traffic = combine(sdkState.trafficStats, singBox.status) { stats, status ->
-        if (status.connected || status.phase.isTransitioning) EMPTY_TRAFFIC else stats.toVpnTraffic()
+    override val traffic = combine(
+        sdkState.trafficStats,
+        hiddifyStatus,
+        singBox.status,
+        singBox.traffic,
+        core.core,
+    ) { stats, hiddify, singBox, singTraffic, selected ->
+        if (useSingBox(
+            hiddify = hiddify,
+            singBox = singBox,
+            singBoxSelected = selected.isSingBox,
+        )) singTraffic else stats.toVpnTraffic()
     }
 
-    override fun currentStatus(): VpnStatus = selectStatus(
-        hiddify = VpnStatus(
+    override fun currentStatus(): VpnStatus {
+        val hiddifyStatus = VpnStatus(
             connected = sdkState.connected.value,
             phase = sdkState.connectionState.value.toConnectionPhase(),
             activeServerId = sdkState.activeServerId.value,
             activeServerName = sdkState.activeServerName.value,
-        ),
-        singBox = singBox.currentStatus(),
-        singBoxSelected = core.core.value.isSingBox,
-    )
+        )
+        val singBoxStatus = singBox.currentStatus()
+        return if (useSingBox(
+            hiddify = hiddifyStatus,
+            singBox = singBoxStatus,
+            singBoxSelected = core.core.value.isSingBox,
+        )) singBoxStatus else hiddifyStatus
+    }
 
-    private fun selectStatus(
+    private fun useSingBox(
         hiddify: VpnStatus,
         singBox: VpnStatus,
         singBoxSelected: Boolean,
-    ): VpnStatus = when {
-        singBox.connected || singBox.phase.isTransitioning -> singBox
-        hiddify.connected || hiddify.phase.isTransitioning -> hiddify
-        singBoxSelected -> singBox
-        else -> hiddify
+    ): Boolean = when {
+        singBox.connected || singBox.phase.isTransitioning -> true
+        hiddify.connected || hiddify.phase.isTransitioning -> false
+        else -> singBoxSelected
     }
 
     override fun currentTraffic(): VpnTraffic =
-        if (singBox.active) EMPTY_TRAFFIC else sdkState.trafficStats.value.toVpnTraffic()
-
-    private companion object {
-        val EMPTY_TRAFFIC = VpnTraffic(
-            downloadSpeed = "0 B/s",
-            downloadTotal = "0 B",
-            uploadSpeed = "0 B/s",
-            uploadTotal = "0 B",
-        )
-    }
+        if (singBox.active || core.core.value.isSingBox &&
+            !sdkState.connected.value && !sdkState.connectionState.value.isTransitioning
+        ) singBox.currentTraffic() else sdkState.trafficStats.value.toVpnTraffic()
 
     override suspend fun start(
         server: SavedServer,

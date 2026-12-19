@@ -93,7 +93,7 @@ internal fun SettingsListContent(
                         VpnCore.entries.forEachIndexed { index, core ->
                             SegmentedButton(
                                 selected = state.settings.vpnCore == core,
-                                enabled = !core.isSingBox || state.settings.singBoxAvailable,
+                                enabled = !state.vpnCoreLocked && (!core.isSingBox || state.settings.singBoxAvailable),
                                 onClick = { onEvent(SettingsEvent.ChangeVpnCore(core = core)) },
                                 shape = SegmentedButtonDefaults.itemShape(
                                     index = index,
@@ -107,13 +107,15 @@ internal fun SettingsListContent(
                             )
                         }
                     }
-                    Text(
-                        text = stringResource(
-                            id = if (state.settings.singBoxAvailable) R.string.settings_vpn_core_hint
-                                else R.string.settings_vpn_core_arm64,
-                        ),
-                        style = VpnTheme.typography.caption,
-                    )
+                    if (state.vpnCoreLocked || !state.settings.singBoxAvailable) {
+                        Text(
+                            text = stringResource(
+                                id = if (state.vpnCoreLocked) R.string.settings_vpn_core_disconnect_first
+                                    else R.string.settings_vpn_core_arm64,
+                            ),
+                            style = VpnTheme.typography.caption,
+                        )
+                    }
                 }
                 SettingSwitchItem(
                     title = stringResource(R.string.settings_auto_start_title),
