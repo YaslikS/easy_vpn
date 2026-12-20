@@ -25,6 +25,7 @@ internal object SubscriptionDownload {
     private const val DEADLINE_MS = 20_000L
     private const val MAX_REQUESTS = 6
     private val redirects = setOf(301, 302, 303, 307, 308)
+    private val deviceHeaders = listOf("X-HWID", "X-Device-OS", "X-Ver-OS", "X-Device-Model")
     private val httpClient by lazy {
         OkHttpClient.Builder()
             .followRedirects(false)
@@ -38,8 +39,10 @@ internal object SubscriptionDownload {
                     request = response.use {
                         try {
                             val location = checkNotNull(response.header("Location"))
-                            val next = parseUrl(input = request.url.toUri().resolve(location).toString())
-                            request.newBuilder().url(next.toString()).build()
+                            redirect(
+                                request = request,
+                                location = location,
+                            )
                         } catch (error: Exception) {
                             throw ProtocolException("Invalid subscription redirect.").apply { initCause(error) }
                         }
@@ -48,6 +51,21 @@ internal object SubscriptionDownload {
                 throw ProtocolException("Too many subscription redirects.")
             }
             .build()
+    }
+
+    internal fun redirect(
+        request: Request,
+        location: String,
+    ): Request {
+        val previous = request.url
+        val next = parseUrl(input = previous.toUri().resolve(location).toString())
+        return request.newBuilder().url(next.toString()).apply {
+            if (!previous.host.equals(next.host, ignoreCase = true) ||
+                previous.port != (next.port.takeIf { it != -1 } ?: 443)
+            ) {
+                deviceHeaders.forEach { removeHeader(it) }
+            }
+        }.build()
     }
 
     internal fun parseExpiry(header: String?): Long? = header?.split(';')
@@ -65,10 +83,18 @@ internal object SubscriptionDownload {
         source: URI,
         callFactory: Call.Factory? = null,
         deadlineMillis: Long = DEADLINE_MS,
+        device: SubscriptionDevice? = null,
     ): SubscriptionContent = withTimeoutOrNull(timeMillis = deadlineMillis) {
         val factory = callFactory ?: withContext(context = Dispatchers.IO) { httpClient }
         suspendCancellableCoroutine { continuation ->
-            val request = Request.Builder().url(source.toString()).build()
+            val request = Request.Builder().url(source.toString()).apply {
+                if (device != null) {
+                    header("X-HWID", device.id)
+                    header("X-Device-OS", device.os)
+                    header("X-Ver-OS", device.osVersion)
+                    header("X-Device-Model", device.model)
+                }
+            }.build()
             val call = factory.newCall(request)
             continuation.invokeOnCancellation { call.cancel() }
             call.enqueue(object : Callback {

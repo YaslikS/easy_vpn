@@ -4,10 +4,13 @@ import androidx.datastore.core.DataStore
 import com.yas.database.repo.ServerRepo
 import com.yasliks.business.apps.AppSelectionGate
 import com.yasliks.business.apps.AppRoutingMode
+import com.yasliks.business.servers.MeasureServerLatency
+import com.yasliks.business.servers.SavedServer
 import com.yasliks.business.settings.DnsSettings
 import com.yasliks.business.settings.DnsStrategy
 import com.yasliks.business.settings.TunnelIpMode
 import com.yasliks.business.settings.VpnCore
+import com.yasliks.business.subscriptions.domain.SubscriptionTitle
 import com.yasliks.business.vpn.StartVpnResult
 import com.yasliks.database.data.SettingsData
 import com.yasliks.easy_hiddify_vpn.data.apps.InstalledAppsSync
@@ -16,6 +19,11 @@ import com.yasliks.hiddify_library_lib.EasyHiddify
 import com.yasliks.hiddify_library_lib.model.AppRoutingMode as SdkAppRoutingMode
 import com.yasliks.hiddify_library_lib.model.BalancerStrategy
 import com.yasliks.hiddify_library_lib.model.VpnConnectionState
+import com.yasliks.easy_hiddify_vpn.data.settings.toOutboundOptions
+import com.yasliks.easy_hiddify_vpn.data.settings.toProbeOptions
+import com.yasliks.easy_hiddify_vpn.data.settings.toSingBoxTuning
+import com.yasliks.singbox.model.SingBoxBalancerStrategy
+import com.yasliks.singbox.model.SingBoxProxyOptions
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -40,6 +48,7 @@ internal class VpnStarter @Inject constructor(
     private val settings: DataStore<SettingsData>,
     private val core: VpnCorePreference,
     private val singBox: SingBoxConnection,
+    private val measureLatency: MeasureServerLatency,
 ) {
     private val startLock = Mutex()
 
@@ -73,95 +82,181 @@ internal class VpnStarter @Inject constructor(
     ): StartVpnResult {
         if (!startLock.tryLock()) return StartVpnResult.Busy
         try {
-            return selectionGate.withStableSelection {
-                if (hiddify.state.connectionState.value.isTransitioning) return@withStableSelection StartVpnResult.Busy
-                val stored = settings.data.first()
-                val useSingBox = core.core.value.isSingBox
-                if (singBox.active || useSingBox && hiddify.state.connected.value) {
-                    return@withStableSelection StartVpnResult.Busy
-                }
-                val proxyOnly = !useSingBox && hiddify.settings.proxyOnly.value
-                if (proxyOnly && config.trimStart().startsWith(char = '{')) {
-                    return@withStableSelection StartVpnResult.ProxyModeRequiresServerLink
-                }
-                val mode = if (proxyOnly) AppRoutingMode.ALL else stored.routingMode()
-                val selectedPackages = when (mode) {
-                    AppRoutingMode.ALL -> emptyList()
-                    AppRoutingMode.ONLY_SELECTED -> installedApps.selectedPackages()
-                    AppRoutingMode.BYPASS_SELECTED -> stored.bypassedAppPackagesList
-                }
-                if (mode == AppRoutingMode.ONLY_SELECTED && selectedPackages.isEmpty()) {
-                    return@withStableSelection StartVpnResult.NoSelectedApps
-                }
-                try {
-                    withContext(context = Dispatchers.IO) {
-                        if (hiddify.state.connectionState.value.isTransitioning) {
-                            return@withContext StartVpnResult.Busy
+            val useSingBox = core.core.value.isSingBox
+            if (hiddify.state.connectionState.value.isTransitioning ||
+                singBox.active || useSingBox && hiddify.state.connected.value
+            ) return StartVpnResult.Busy
+            val requested = SavedServer(
+                id = serverId,
+                name = serverName,
+                config = config,
+            )
+            val stored = settings.data.first()
+            val subscriptionUrl = if (allowSubscriptionAuto && !stored.disableSubscriptionAutoConnect &&
+                !config.trimStart().startsWith(char = '{')
+            ) {
+                serverRepo.getServer(id = serverId)?.subscriptionUrl?.takeIf { it.isNotBlank() }
+            } else {
+                null
+            }
+            if (useSingBox && !stored.subscriptionRoundRobin && subscriptionUrl != null) {
+                return singBox.whilePreparing {
+                    if (!hiddify.settings.proxyOnly.value && selectionGate.withStableSelection {
+                            settings.data.first().routingMode() == AppRoutingMode.ONLY_SELECTED &&
+                                installedApps.selectedPackages().isEmpty()
                         }
-                        if (useSingBox) {
-                            return@withContext singBox.start(
-                                config = config,
-                                serverName = serverName,
-                                serverId = serverId,
-                                mode = mode,
-                                packages = selectedPackages,
-                                mtu = hiddify.settings.mtu.value,
-                                ipMode = TunnelIpMode.valueOf(hiddify.settings.tunnelIpMode.value.name),
-                                fakeIp = hiddify.settings.enableFakeIp.value,
-                                routing = hiddify.settings.toSingBoxRoutingOptions(),
-                                dns = hiddify.settings.dnsOptions.value.let { options ->
-                                    DnsSettings(
-                                        remote = options.remote,
-                                        direct = options.direct,
-                                        remoteStrategy = DnsStrategy.valueOf(options.remoteStrategy.name),
-                                        directStrategy = DnsStrategy.valueOf(options.directStrategy.name),
-                                    )
-                                },
-                            )
-                        }
-                        val subscriptionUrl = if (allowSubscriptionAuto && !stored.disableSubscriptionAutoConnect &&
-                            !config.trimStart().startsWith(char = '{')
-                        ) {
-                            serverRepo.getServer(id = serverId)?.subscriptionUrl
-                        } else {
-                            null
-                        }
-                        hiddify.startVpnWithSubscriptionRouting(
-                            configStr = config,
-                            serverName = serverName,
-                            serverId = serverId,
-                            appsList = selectedPackages,
-                            appRoutingMode = when (mode) {
-                                AppRoutingMode.ALL -> SdkAppRoutingMode.ALL
-                                AppRoutingMode.ONLY_SELECTED -> SdkAppRoutingMode.ONLY_SELECTED
-                                AppRoutingMode.BYPASS_SELECTED -> SdkAppRoutingMode.BYPASS_SELECTED
-                            },
-                            disconnectText = disconnectText,
-                            alternativeConfigs = if (subscriptionUrl.isNullOrBlank()) {
-                                emptyList()
-                            } else {
-                                serverRepo.getBySource(subscriptionUrl = subscriptionUrl)
-                                    .filterNot { it.id == serverId }
-                                    .map { it.config }
-                            },
-                            balancerStrategy = if (stored.subscriptionRoundRobin) {
-                                BalancerStrategy.entries.firstOrNull { it.name == stored.balancerStrategy.name }
-                                    ?: BalancerStrategy.ROUND_ROBIN
-                            } else {
-                                null
-                            },
-                        )
-                        StartVpnResult.Requested
-                    }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: RuntimeException) {
-                    StartVpnResult.Failed
+                    ) return@whilePreparing StartVpnResult.NoSelectedApps
+                    val fastest = measureLatency.fastestInSubscription(subscriptionUrl = subscriptionUrl) {}
+                        ?: return@whilePreparing StartVpnResult.NoResponsiveServers
+                    startResolvedServer(
+                        server = fastest,
+                        useSingBox = true,
+                        disconnectText = disconnectText,
+                        subscriptionUrl = subscriptionUrl,
+                    )
                 }
             }
+            return startResolvedServer(
+                server = requested,
+                useSingBox = useSingBox,
+                disconnectText = disconnectText,
+                subscriptionUrl = subscriptionUrl,
+            )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: RuntimeException) {
+            return StartVpnResult.Failed
         } finally {
             startLock.unlock()
         }
+    }
+
+    private suspend fun startResolvedServer(
+        server: SavedServer,
+        useSingBox: Boolean,
+        disconnectText: String,
+        subscriptionUrl: String?,
+    ): StartVpnResult = selectionGate.withStableSelection {
+        val stored = settings.data.first()
+        val proxyOnly = hiddify.settings.proxyOnly.value
+        if (!useSingBox && proxyOnly && server.config.trimStart().startsWith(char = '{')) {
+            return@withStableSelection StartVpnResult.ProxyModeRequiresServerLink
+        }
+        val mode = if (proxyOnly) AppRoutingMode.ALL else stored.routingMode()
+        val selectedPackages = when (mode) {
+            AppRoutingMode.ALL -> emptyList()
+            AppRoutingMode.ONLY_SELECTED -> installedApps.selectedPackages()
+            AppRoutingMode.BYPASS_SELECTED -> stored.bypassedAppPackagesList
+        }
+        if (mode == AppRoutingMode.ONLY_SELECTED && selectedPackages.isEmpty()) {
+            return@withStableSelection StartVpnResult.NoSelectedApps
+        }
+        withContext(context = Dispatchers.IO) {
+            if (hiddify.state.connectionState.value.isTransitioning) return@withContext StartVpnResult.Busy
+            if (useSingBox) {
+                val balancing = stored.subscriptionRoundRobin && subscriptionUrl != null
+                val tuning = stored.toSingBoxTuning()
+                return@withContext singBox.start(
+                    config = server.config,
+                    fallbackProfiles = if (subscriptionUrl != null) {
+                        serverRepo.getBySource(subscriptionUrl = subscriptionUrl)
+                            .filterNot { it.id == server.id }
+                            .map {
+                                SavedServer(
+                                    id = it.id,
+                                    name = it.name,
+                                    config = it.config,
+                                )
+                            }
+                    } else {
+                        emptyList()
+                    },
+                    balancerStrategy = if (balancing) {
+                        SingBoxBalancerStrategy.entries.firstOrNull { it.name == stored.balancerStrategy.name }
+                            ?: SingBoxBalancerStrategy.ROUND_ROBIN
+                    } else {
+                        null
+                    },
+                    serverName = if (balancing) {
+                        serverRepo.getSubscriptionTitle(url = subscriptionUrl)
+                            ?.takeIf { it.isNotBlank() }
+                            ?: SubscriptionTitle.fromUrl(url = subscriptionUrl)
+                            ?: server.name
+                    } else {
+                        server.name
+                    },
+                    serverId = server.id,
+                    mode = mode,
+                    packages = selectedPackages,
+                    mtu = hiddify.settings.mtu.value,
+                    ipMode = TunnelIpMode.valueOf(hiddify.settings.tunnelIpMode.value.name),
+                    fakeIp = hiddify.settings.enableFakeIp.value,
+                    strictRoute = hiddify.settings.strictRoute.value,
+                    proxyOptions = singBoxProxyOptions(proxyOnly = proxyOnly),
+                    outboundOptions = tuning.toOutboundOptions(
+                        multiplex = hiddify.settings.enableMux.value,
+                        fragment = hiddify.settings.tlsFragmentation.value.enabled,
+                    ),
+                    probeOptions = tuning.toProbeOptions(),
+                    logLevel = hiddify.settings.logLevel.value,
+                    routing = hiddify.settings.toSingBoxRoutingOptions(),
+                    dns = hiddify.settings.dnsOptions.value.let { options ->
+                        DnsSettings(
+                            remote = options.remote,
+                            direct = options.direct,
+                            remoteStrategy = DnsStrategy.valueOf(options.remoteStrategy.name),
+                            directStrategy = DnsStrategy.valueOf(options.directStrategy.name),
+                        )
+                    },
+                )
+            }
+            hiddify.startVpnWithSubscriptionRouting(
+                configStr = server.config,
+                serverName = server.name,
+                serverId = server.id,
+                appsList = selectedPackages,
+                appRoutingMode = when (mode) {
+                    AppRoutingMode.ALL -> SdkAppRoutingMode.ALL
+                    AppRoutingMode.ONLY_SELECTED -> SdkAppRoutingMode.ONLY_SELECTED
+                    AppRoutingMode.BYPASS_SELECTED -> SdkAppRoutingMode.BYPASS_SELECTED
+                },
+                disconnectText = disconnectText,
+                alternativeConfigs = if (subscriptionUrl == null) {
+                    emptyList()
+                } else {
+                    serverRepo.getBySource(subscriptionUrl = subscriptionUrl)
+                        .filterNot { it.id == server.id }
+                        .map { it.config }
+                },
+                balancerStrategy = if (stored.subscriptionRoundRobin) {
+                    BalancerStrategy.entries.firstOrNull { it.name == stored.balancerStrategy.name }
+                        ?: BalancerStrategy.ROUND_ROBIN
+                } else {
+                    null
+                },
+            )
+            StartVpnResult.Requested
+        }
+    }
+
+    private suspend fun singBoxProxyOptions(proxyOnly: Boolean): SingBoxProxyOptions {
+        val options = hiddify.settings.proxyOptions.value
+        val localPort = options.localPort.takeIf { proxyOnly || options.localEnabled }
+        val lanPort = options.lanPort.takeIf { hiddify.settings.enableLocalProxy.value }
+        val requireLocalPassword = localPort != null && options.requireLocalPassword
+        val credentials = if (requireLocalPassword || lanPort != null) {
+            hiddify.settings.getLanProxyCredentials()
+        } else {
+            null
+        }
+        return SingBoxProxyOptions(
+            proxyOnly = proxyOnly,
+            localPort = localPort,
+            lanPort = lanPort,
+            requireLocalPassword = requireLocalPassword,
+            username = credentials?.username.orEmpty(),
+            password = credentials?.password.orEmpty(),
+        )
     }
 
     fun stopVpn() {

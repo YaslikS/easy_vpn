@@ -20,7 +20,7 @@ internal class SdkVpnConnection @Inject constructor(
 ) : VpnConnection {
     private val sdkState = hiddify.state
     private val settings = hiddify.settings
-    override fun requiresVpnPermission(): Boolean = core.core.value.isSingBox || !settings.proxyOnly.value
+    override fun requiresVpnPermission(): Boolean = !settings.proxyOnly.value
     private val hiddifyStatus = combine(
         sdkState.connected,
         sdkState.connectionState,

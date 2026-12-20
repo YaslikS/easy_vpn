@@ -26,6 +26,7 @@ internal fun SettingsRoute(
     onOpenInbound: () -> Unit,
     onOpenTls: () -> Unit,
     onOpenRouting: () -> Unit,
+    onOpenAbout: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     DisposableEffect(viewModel) {
@@ -39,6 +40,7 @@ internal fun SettingsRoute(
         onOpenInbound = onOpenInbound,
         onOpenTls = onOpenTls,
         onOpenRouting = onOpenRouting,
+        onOpenAbout = onOpenAbout,
     )
 }
 
@@ -52,6 +54,7 @@ private fun SettingsContent(
     onOpenInbound: () -> Unit,
     onOpenTls: () -> Unit,
     onOpenRouting: () -> Unit,
+    onOpenAbout: () -> Unit,
 ) {
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -80,6 +83,7 @@ private fun SettingsContent(
                     onOpenInbound = onOpenInbound,
                     onOpenTls = onOpenTls,
                     onOpenRouting = onOpenRouting,
+                    onOpenAbout = onOpenAbout,
                     isLandscapeMode = true,
                     modifier = Modifier
                         .weight(.7f)
@@ -97,6 +101,7 @@ private fun SettingsContent(
                 onOpenInbound = onOpenInbound,
                 onOpenTls = onOpenTls,
                 onOpenRouting = onOpenRouting,
+                onOpenAbout = onOpenAbout,
                 isLandscapeMode = false,
                 modifier = Modifier
                     .fillMaxSize()

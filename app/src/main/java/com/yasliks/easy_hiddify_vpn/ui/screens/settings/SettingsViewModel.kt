@@ -85,6 +85,9 @@ internal class SettingsViewModel @Inject constructor(
             is SettingsEvent.ChangeBalancerStrategy -> viewModelScope.launch {
                 repository.setBalancerStrategy(strategy = event.strategy)
             }
+            is SettingsEvent.ChangeSingBoxTuning -> viewModelScope.launch {
+                repository.setSingBoxTuning(value = event.value)
+            }
             is SettingsEvent.ChangeDefaultProxyMode -> viewModelScope.launch {
                 repository.setDefaultProxyMode(mode = event.mode)
             }

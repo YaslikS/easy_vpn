@@ -29,4 +29,7 @@ internal sealed interface AppRoute {
 
     @Serializable
     data object Logs : AppRoute
+
+    @Serializable
+    data object About : AppRoute
 }

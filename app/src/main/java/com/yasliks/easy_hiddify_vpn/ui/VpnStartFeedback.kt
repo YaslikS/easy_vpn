@@ -10,6 +10,8 @@ import kotlinx.coroutines.withContext
 internal suspend fun Context.showVpnStartFeedback(result: StartVpnResult?) {
     val message = when (result) {
         StartVpnResult.NoSelectedApps -> R.string.vpn_no_selected_apps
+        StartVpnResult.LocalNetworkPermissionRequired -> R.string.settings_lan_permission_required
+        StartVpnResult.NoResponsiveServers -> R.string.auto_select_no_response
         StartVpnResult.ProxyModeRequiresServerLink -> R.string.settings_proxy_mode_requires_link
         else -> return
     }

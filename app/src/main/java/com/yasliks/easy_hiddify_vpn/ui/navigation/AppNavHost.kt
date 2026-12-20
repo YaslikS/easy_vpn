@@ -26,6 +26,7 @@ import com.yasliks.business.subscriptions.domain.ImportRequest
 import com.yasliks.easy_hiddify_vpn.ui.screens.apps.AppsRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.logs.LogRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.main.MainRoute
+import com.yasliks.easy_hiddify_vpn.ui.screens.about.AboutRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.routing.RoutingRulesRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.InboundRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.TlsRoute
@@ -119,11 +120,20 @@ internal fun AppNavHost(
                     onOpenRouting = {
                         navController.navigate(route = AppRoute.RoutingRules) { launchSingleTop = true }
                     },
+                    onOpenAbout = {
+                        navController.navigate(route = AppRoute.About) { launchSingleTop = true }
+                    },
                     onOpenLogs = {
                         navController.navigate(route = AppRoute.Logs) {
                             launchSingleTop = true
                         }
                     },
+                )
+            }
+            composable<AppRoute.About> {
+                AboutRoute(
+                    viewModel = hiltViewModel(),
+                    onBack = { navController.popBackStack() },
                 )
             }
             composable<AppRoute.Tls> {
@@ -168,4 +178,4 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.closesSettingsDeta
 
 private fun NavDestination.isSettingsDetail(): Boolean =
     hasRoute<AppRoute.Dns>() || hasRoute<AppRoute.Logs>() || hasRoute<AppRoute.RoutingRules>() ||
-        hasRoute<AppRoute.Inbound>() || hasRoute<AppRoute.Tls>()
+        hasRoute<AppRoute.Inbound>() || hasRoute<AppRoute.Tls>() || hasRoute<AppRoute.About>()

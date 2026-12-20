@@ -1,5 +1,10 @@
 package com.yasliks.easy_hiddify_vpn.ui.screens.settings
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -17,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -41,12 +47,27 @@ internal fun InboundRoute(
     onBack: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val lanPermission = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) viewModel.onEvent(SettingsEvent.Toggle(setting = VpnSwitch.LOCAL_PROXY, enabled = true))
+    }
     DisposableEffect(viewModel) {
         onDispose { viewModel.hideLanCredentials() }
     }
     InboundContent(
         state = state,
-        onEvent = viewModel::onEvent,
+        onEvent = { event ->
+            if (event is SettingsEvent.Toggle && event.setting == VpnSwitch.LOCAL_PROXY && event.enabled &&
+                Build.VERSION.SDK_INT >= 37 &&
+                context.checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED
+            ) {
+                lanPermission.launch(input = Manifest.permission.ACCESS_LOCAL_NETWORK)
+            } else {
+                viewModel.onEvent(event)
+            }
+        },
         onBack = onBack,
     )
 }
@@ -87,7 +108,11 @@ private fun InboundContent(
                     BaseHorizontalDivider()
                     SettingSwitchItem(
                         title = stringResource(id = R.string.settings_strict_route_title),
-                        subtitle = stringResource(id = R.string.settings_strict_route_subtitle),
+                        subtitle = stringResource(id = if (state.settings.vpnCore.isSingBox) {
+                            R.string.settings_singbox_strict_route_subtitle
+                        } else {
+                            R.string.settings_strict_route_subtitle
+                        }),
                         checked = state.settings.strictRoute,
                         onCheckedChange = { enabled ->
                             onEvent(SettingsEvent.Toggle(

@@ -1,4 +1,36 @@
 <resources>
+    <string name="singbox_tuning">Advanced sing-box settings</string>
+    <string name="singbox_mux_protocol">Multiplexing protocol</string>
+    <string name="singbox_max_connections">Maximum connections</string>
+    <string name="singbox_min_streams">Minimum streams per connection</string>
+    <string name="singbox_max_streams">Maximum streams per connection</string>
+    <string name="singbox_mux_limits_hint">Limits: 0–1024. Use 0 for automatic. Maximum streams requires both other limits to be 0.</string>
+    <string name="singbox_min_tls">Minimum TLS version</string>
+    <string name="singbox_max_tls">Maximum TLS version</string>
+    <string name="singbox_tls_default">Default</string>
+    <string name="singbox_tls_ciphers">TLS 1.2 cipher suites</string>
+    <string name="singbox_tls_ciphers_hint">Comma-separated names. For example: TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256. Leave empty for defaults.</string>
+    <string name="singbox_probe_url">HTTPS probe URL</string>
+    <string name="singbox_probe_interval">Background probe interval (seconds)</string>
+    <string name="singbox_probe_interval_hint">10–3600 seconds. Applies to automatic server checks during a connection.</string>
+    <string name="singbox_tuning_invalid">Check the limits, TLS settings and HTTPS URL.</string>
+    <string name="about_app">About</string>
+    <string name="about_app_version">App version</string>
+    <string name="about_version_value">%1$s (%2$d)</string>
+    <string name="about_hiddify_version">Hiddify version</string>
+    <string name="about_singbox_version">sing-box version</string>
+    <string name="about_links">Links</string>
+    <string name="about_source">Source code</string>
+    <string name="about_license">License</string>
+    <string name="about_libraries">Third-party components</string>
+    <string name="about_support">Support on GitHub</string>
+    <string name="about_device">Device</string>
+    <string name="about_android_version">Android version</string>
+    <string name="about_device_model">Model</string>
+    <string name="about_hwid">HWID</string>
+    <string name="about_hwid_description">HWID is specific to each subscription server. Tap a row to copy it.</string>
+    <string name="about_hwid_empty">HWID appears here after you add a subscription.</string>
+    <string name="about_copy_hwid">Copy HWID</string>
     <!-- ==================== App & Navigation ==================== -->
     <string name="app_name" translatable="false">easy_hiddify_vpn</string>
     <string name="main">Main</string>
@@ -70,6 +102,8 @@
 
     <string name="settings_strict_route_title">Strict Route</string>
     <string name="settings_strict_route_subtitle">Prevents IP leaks during network changes.</string>
+    <string name="settings_singbox_strict_route_subtitle">Routes all destinations for the enabled IP families through the tunnel for apps using the VPN.</string>
+    <string name="settings_lan_permission_required">Allow local network access in Android settings to start the LAN proxy.</string>
 
     <string name="settings_adblock_title">Block ads and trackers</string>
     <string name="settings_adblock_subtitle">Blocks ads and trackers at the DNS level.</string>
@@ -211,6 +245,12 @@
     <string name="routing_match_domain">Exact domain</string>
     <string name="routing_match_suffix">Domain suffix</string>
     <string name="routing_match_cidr">IP subnet (CIDR)</string>
+    <string name="routing_match_geoip">GeoIP (country)</string>
+    <string name="routing_match_geosite">GeoSite (domain category)</string>
+    <string name="routing_example_geoip" translatable="false">geoip:ru</string>
+    <string name="routing_example_geosite" translatable="false">geosite:youtube</string>
+    <string name="routing_geoip_hint">Enter a two-letter country code. To match domain connections by IP, enable Resolve destination.</string>
+    <string name="routing_geosite_hint">Enter a category from the sing-geosite catalog, such as youtube or category-ads-all.</string>
     <string name="routing_rule_position" translatable="false">%1$d. %2$s</string>
     <string name="routing_rule_summary" translatable="false">%1$s · %2$s</string>
     <string name="routing_example_domain" translatable="false">example.org</string>
@@ -259,6 +299,7 @@
     <string name="settings_tls_fragmentation">TLS fragmentation</string>
     <string name="settings_tls_fragment_enable">Enable fragmentation</string>
     <string name="settings_tls_fragment_description">Applies to supported TLS server links over TCP.</string>
+    <string name="settings_singbox_tls_fragment_description">Uses native sing-box TLS fragmentation on supported TCP links. The core controls fragment size and timing.</string>
     <string name="settings_tls_fragment_packets">Packets to fragment</string>
     <string name="settings_tls_fragment_size">Fragment size (bytes)</string>
     <string name="settings_tls_fragment_delay">Fragment delay (ms)</string>

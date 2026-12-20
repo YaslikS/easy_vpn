@@ -6,6 +6,7 @@ import com.yasliks.business.apps.AppRoutingMode
 import com.yasliks.business.apps.AppRoutingSelection
 import com.yasliks.database.data.SettingsData
 import com.yasliks.business.apps.AppSelectionGate
+import com.yasliks.easy_hiddify_vpn.data.vpn.SingBoxConnection
 import com.yasliks.business.apps.AppsRepository
 import com.yasliks.business.apps.InstalledApp
 import com.yasliks.hiddify_library_lib.EasyHiddify
@@ -21,6 +22,7 @@ internal class AndroidAppsRepository @Inject constructor(
     private val settings: DataStore<SettingsData>,
     private val installedApps: InstalledAppsSync,
     private val gate: AppSelectionGate,
+    private val singBox: SingBoxConnection,
     hiddify: EasyHiddify,
 ) : AppsRepository {
     private val vpn = hiddify.state
@@ -52,9 +54,13 @@ internal class AndroidAppsRepository @Inject constructor(
     override val selectionLocked = combine(
         vpn.connected,
         vpn.connectionState,
-    ) { connected, phase -> connected || phase.isTransitioning }.distinctUntilChanged()
+        singBox.status,
+    ) { connected, phase, singBoxStatus ->
+        connected || phase.isTransitioning || singBoxStatus.connected || singBoxStatus.phase.isTransitioning
+    }.distinctUntilChanged()
 
-    override fun isSelectionLocked(): Boolean = vpn.connected.value || vpn.connectionState.value.isTransitioning
+    override fun isSelectionLocked(): Boolean =
+        vpn.connected.value || vpn.connectionState.value.isTransitioning || singBox.active
 
     override suspend fun setRoutingMode(mode: AppRoutingMode) = gate.update(isLocked = ::isSelectionLocked) {
         settings.updateData { it.toBuilder().setAppRoutingMode(mode.toStoredMode()).build() }

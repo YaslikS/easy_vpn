@@ -25,5 +25,6 @@ interface SettingsRepository {
     fun setMtu(value: Int)
     fun setCustomDirectDomains(value: String)
     fun setLogLevel(value: String)
+    suspend fun setSingBoxTuning(value: SingBoxTuning)
     suspend fun getLanCredentials(): LanCredentials
 }

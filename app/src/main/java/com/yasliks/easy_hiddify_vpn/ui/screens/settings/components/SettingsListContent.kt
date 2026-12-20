@@ -47,6 +47,7 @@ internal fun SettingsListContent(
     onOpenInbound: () -> Unit,
     onOpenTls: () -> Unit,
     onOpenRouting: () -> Unit,
+    onOpenAbout: () -> Unit,
     isLandscapeMode: Boolean,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
@@ -152,6 +153,24 @@ internal fun SettingsListContent(
                 onClick = onOpenTls,
                 isLandscapeMode = isLandscapeMode,
             )
+            if (state.settings.vpnCore.isSingBox) {
+                var tuningOpen by remember { mutableStateOf(false) }
+                SettingsLink(
+                    title = stringResource(id = R.string.singbox_tuning),
+                    onClick = { tuningOpen = true },
+                    isLandscapeMode = isLandscapeMode,
+                )
+                if (tuningOpen) {
+                    SingBoxTuningDialog(
+                        value = state.settings.singBoxTuning,
+                        onSave = {
+                            onEvent(SettingsEvent.ChangeSingBoxTuning(value = it))
+                            tuningOpen = false
+                        },
+                        onDismiss = { tuningOpen = false },
+                    )
+                }
+            }
         }
 
         item {
@@ -235,6 +254,13 @@ internal fun SettingsListContent(
                 },
                 logLevel = state.settings.logLevel,
                 onLogLevelChange = { onEvent(SettingsEvent.ChangeLogLevel(value = it)) },
+            )
+        }
+        item {
+            SettingsLink(
+                title = stringResource(id = R.string.about_app),
+                onClick = onOpenAbout,
+                isLandscapeMode = isLandscapeMode,
             )
         }
     }

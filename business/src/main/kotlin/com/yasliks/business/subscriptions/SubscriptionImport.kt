@@ -14,9 +14,18 @@ class SubscriptionImport internal constructor(
     private val repository: SubscriptionRepository,
     private val download: suspend (URI) -> SubscriptionContent,
 ) {
-    constructor(repository: SubscriptionRepository) : this(
+    constructor(
+        repository: SubscriptionRepository,
+        deviceProvider: SubscriptionDeviceProvider = SubscriptionDeviceProvider { null },
+    ) : this(
         repository = repository,
-        download = { SubscriptionDownload.fetch(source = it) },
+        download = { source ->
+            val device = withContext(context = Dispatchers.IO) { deviceProvider.forSubscription(source = source) }
+            SubscriptionDownload.fetch(
+                source = source,
+                device = device,
+            )
+        },
     )
 
     val subscriptions = repository.observeSubscriptions()

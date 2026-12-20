@@ -1,5 +1,7 @@
 package com.yasliks.easy_hiddify_vpn.ui.screens.settings.model
 
+import com.yasliks.business.settings.SingBoxTuning
+
 import com.yasliks.business.settings.DnsSettings
 import com.yasliks.business.settings.DefaultProxyMode
 import com.yasliks.business.settings.BalancerStrategy
@@ -27,6 +29,7 @@ internal sealed interface SettingsEvent {
     data class ChangeTlsFragmentation(val settings: TlsFragmentation) : SettingsEvent
     data class ChangeTlsPadding(val settings: TlsPadding) : SettingsEvent
     data class ChangeBalancerStrategy(val strategy: BalancerStrategy) : SettingsEvent
+    data class ChangeSingBoxTuning(val value: SingBoxTuning) : SettingsEvent
     data class ChangeDefaultProxyMode(val mode: DefaultProxyMode) : SettingsEvent
     data class ChangeMtu(val value: Int) : SettingsEvent
     data class ChangeDomains(val value: String) : SettingsEvent

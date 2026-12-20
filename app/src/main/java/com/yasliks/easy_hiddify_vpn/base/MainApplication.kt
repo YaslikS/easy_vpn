@@ -33,7 +33,7 @@ class MainApplication : Application() {
                 ?.firstOrNull { it.pid == Process.myPid() }
                 ?.processName
         }
-        if (processName == "$packageName:singbox") return
+        if (processName == "$packageName:singbox" || processName == "$packageName:singbox_probe") return
         EasyHiddify.init(this)
         if (processName == packageName) installedApps.get()
     }

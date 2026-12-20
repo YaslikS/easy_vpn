@@ -1,5 +1,7 @@
 package com.yasliks.easy_hiddify_vpn.data.settings
 
+import com.yasliks.business.settings.SingBoxTuning
+
 import androidx.datastore.core.DataStore
 import com.yasliks.business.settings.DnsSettings
 import com.yasliks.business.settings.DefaultProxyMode
@@ -158,6 +160,11 @@ internal class AndroidSettingsRepository @Inject constructor(
     override fun setCustomDirectDomains(value: String) = vpn.setCustomDirectDomains(domains = value)
     override fun setLogLevel(value: String) = vpn.setLogLevel(level = value)
 
+    override suspend fun setSingBoxTuning(value: SingBoxTuning) {
+        require(value.isValid)
+        store.updateData { it.toBuilder().setSingBoxTuning(value.toStorage()).build() }
+    }
+
     override suspend fun getLanCredentials(): LanCredentials {
         val entry = vpn.getLanProxyCredentials()
         return LanCredentials(
@@ -168,6 +175,7 @@ internal class AndroidSettingsRepository @Inject constructor(
 
     private fun snapshot(stored: SettingsData) = VpnSettings(
         vpnCore = corePreference.core.value,
+        singBoxTuning = stored.toSingBoxTuning(),
         singBoxAvailable = corePreference.singBoxAvailable,
         autoStartVpn = stored.autoStartVpn,
         dns = vpn.dnsOptions.value.let { options ->

@@ -7,6 +7,7 @@ import com.yasliks.business.subscriptions.SubscriptionRepository
 import com.yasliks.business.subscriptions.domain.ImportPreview
 import com.yasliks.business.subscriptions.domain.ImportedServer
 import com.yasliks.business.subscriptions.domain.Subscription
+import com.yasliks.easy_hiddify_vpn.data.vpn.SingBoxConnection
 import com.yasliks.hiddify_library_lib.EasyHiddify
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -17,6 +18,7 @@ import javax.inject.Inject
 internal class RoomSubscriptionRepository @Inject constructor(
     private val servers: ServerRepo,
     private val hiddify: EasyHiddify,
+    private val singBox: SingBoxConnection,
 ) : SubscriptionRepository {
     override fun observeSubscriptions(): Flow<ImmutableList<Subscription>> =
         servers.subscriptions().map { subscriptions ->
@@ -43,8 +45,12 @@ internal class RoomSubscriptionRepository @Inject constructor(
     }
 
     override suspend fun delete(url: String) {
-        if (servers.getBySource(subscriptionUrl = url).any { it.id == hiddify.state.activeServerId.value }) {
+        val members = servers.getBySource(subscriptionUrl = url)
+        if (members.any { it.id == hiddify.state.activeServerId.value }) {
             hiddify.stopVpn()
+        }
+        if (members.any { it.id == singBox.currentStatus().activeServerId }) {
+            singBox.stop()
         }
         servers.deleteSubscription(url = url)
     }

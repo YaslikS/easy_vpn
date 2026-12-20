@@ -2,6 +2,8 @@ package com.yasliks.easy_hiddify_vpn.ui.components.base
 
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -55,6 +57,7 @@ internal fun AppScaffold(
                         )
                     } else {
                         Modifier.padding(bottom = padding.calculateBottomPadding())
+                            .consumeWindowInsets(paddingValues = PaddingValues(bottom = padding.calculateBottomPadding()))
                     },
                 ),
             ) { content() }
