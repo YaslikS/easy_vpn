@@ -1,4 +1,8 @@
 <resources>
+    <string name="settings_sections">Sections</string>
+    <string name="settings_routing">Routing</string>
+    <string name="settings_diagnostics">Diagnostics</string>
+    <string name="settings_log_level_value">Log level: %1$s</string>
     <string name="singbox_tuning">Advanced sing-box settings</string>
     <string name="singbox_mux_protocol">Multiplexing protocol</string>
     <string name="singbox_max_connections">Maximum connections</string>
@@ -322,6 +326,5 @@
     <string name="settings_core_hiddify" translatable="false">Hiddify</string>
     <string name="settings_core_singbox" translatable="false">sing-box</string>
     <string name="settings_vpn_core_disconnect_first">Disconnect the VPN to change its core.</string>
-    <string name="settings_singbox_tun_stack">sing-box uses its built-in TUN stack.</string>
     <string name="settings_vpn_core_arm64">sing-box requires an ARM64 device.</string>
 </resources>

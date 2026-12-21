@@ -1,4 +1,8 @@
 <resources>
+    <string name="settings_sections">Разделы</string>
+    <string name="settings_routing">Маршрутизация</string>
+    <string name="settings_diagnostics">Диагностика</string>
+    <string name="settings_log_level_value">Уровень логирования: %1$s</string>
     <string name="singbox_tuning">Расширенные настройки sing-box</string>
     <string name="singbox_mux_protocol">Протокол мультиплексирования</string>
     <string name="singbox_max_connections">Максимум соединений</string>
@@ -295,6 +299,5 @@
     <string name="settings_tls_inactive_reality">Эта настройка не применяется к активному профилю VLESS + REALITY.</string>
     <string name="settings_vpn_core">Ядро VPN</string>
     <string name="settings_vpn_core_disconnect_first">Отключите VPN, чтобы сменить ядро.</string>
-    <string name="settings_singbox_tun_stack">sing-box использует встроенный стек TUN.</string>
     <string name="settings_vpn_core_arm64">Для sing-box нужно устройство ARM64.</string>
 </resources>

@@ -32,6 +32,8 @@ import com.yasliks.easy_hiddify_vpn.ui.screens.settings.InboundRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.TlsRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.DnsRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.SettingsRoute
+import com.yasliks.easy_hiddify_vpn.ui.screens.settings.ApplicationSettingsRoute
+import com.yasliks.easy_hiddify_vpn.ui.screens.settings.SingBoxTuningRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.subscriptionimport.ImportViewModel
 import com.yasliks.easy_hiddify_vpn.ui.screens.subscriptionimport.model.ImportEvent
 import com.yasliks.business.vpn.VpnLogEntry
@@ -108,26 +110,24 @@ internal fun AppNavHost(
             composable<AppRoute.Settings> {
                 SettingsRoute(
                     viewModel = hiltViewModel(),
-                    onOpenDns = {
-                        navController.navigate(route = AppRoute.Dns) { launchSingleTop = true }
+                    onOpen = { route ->
+                        navController.navigate(route = route) { launchSingleTop = true }
                     },
-                    onOpenInbound = {
-                        navController.navigate(route = AppRoute.Inbound) { launchSingleTop = true }
-                    },
-                    onOpenTls = {
-                        navController.navigate(route = AppRoute.Tls) { launchSingleTop = true }
-                    },
-                    onOpenRouting = {
-                        navController.navigate(route = AppRoute.RoutingRules) { launchSingleTop = true }
-                    },
-                    onOpenAbout = {
-                        navController.navigate(route = AppRoute.About) { launchSingleTop = true }
-                    },
+                )
+            }
+            composable<AppRoute.ApplicationSettings> {
+                ApplicationSettingsRoute(
+                    viewModel = hiltViewModel(),
                     onOpenLogs = {
-                        navController.navigate(route = AppRoute.Logs) {
-                            launchSingleTop = true
-                        }
+                        navController.navigate(route = AppRoute.Logs) { launchSingleTop = true }
                     },
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            composable<AppRoute.SingBoxTuning> {
+                SingBoxTuningRoute(
+                    viewModel = hiltViewModel(),
+                    onBack = { navController.popBackStack() },
                 )
             }
             composable<AppRoute.About> {
@@ -151,6 +151,7 @@ internal fun AppNavHost(
             composable<AppRoute.RoutingRules> {
                 RoutingRulesRoute(
                     viewModel = hiltViewModel(),
+                    settingsViewModel = hiltViewModel(),
                     onBack = { navController.popBackStack() },
                 )
             }
@@ -178,4 +179,5 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.closesSettingsDeta
 
 private fun NavDestination.isSettingsDetail(): Boolean =
     hasRoute<AppRoute.Dns>() || hasRoute<AppRoute.Logs>() || hasRoute<AppRoute.RoutingRules>() ||
-        hasRoute<AppRoute.Inbound>() || hasRoute<AppRoute.Tls>() || hasRoute<AppRoute.About>()
+        hasRoute<AppRoute.Inbound>() || hasRoute<AppRoute.Tls>() || hasRoute<AppRoute.About>() ||
+        hasRoute<AppRoute.ApplicationSettings>() || hasRoute<AppRoute.SingBoxTuning>()

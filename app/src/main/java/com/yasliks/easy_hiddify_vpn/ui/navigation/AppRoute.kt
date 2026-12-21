@@ -16,6 +16,12 @@ internal sealed interface AppRoute {
     data object Settings : AppRoute
 
     @Serializable
+    data object ApplicationSettings : AppRoute
+
+    @Serializable
+    data object SingBoxTuning : AppRoute
+
+    @Serializable
     data object Dns : AppRoute
 
     @Serializable

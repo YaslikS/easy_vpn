@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +33,7 @@ import com.yasliks.easy_hiddify_vpn.ui.screens.about.model.SubscriptionHwid
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.components.SettingsDetailLayout
 import com.yasliks.easy_hiddify_vpn.uikit.components.BaseHorizontalDivider
 import com.yasliks.easy_hiddify_vpn.uikit.components.ItemsGroup
+import com.yasliks.easy_hiddify_vpn.uikit.components.SettingsLink
 import com.yasliks.easy_hiddify_vpn.uikit.theme.VpnTheme
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -96,13 +96,13 @@ private fun AboutContent(
                 AboutValue(label = stringResource(id = R.string.about_singbox_version), value = singBoxVersion)
             }
             ItemsGroup(title = stringResource(id = R.string.about_links)) {
-                AboutLink(label = stringResource(id = R.string.about_source), onClick = { onOpenLink(PROJECT_URL) })
+                SettingsLink(label = stringResource(id = R.string.about_source), onClick = { onOpenLink(PROJECT_URL) })
                 BaseHorizontalDivider()
-                AboutLink(label = stringResource(id = R.string.about_license), onClick = { onOpenLink("$PROJECT_URL/blob/HEAD/LICENSE.md") })
+                SettingsLink(label = stringResource(id = R.string.about_license), onClick = { onOpenLink("$PROJECT_URL/blob/HEAD/LICENSE.md") })
                 BaseHorizontalDivider()
-                AboutLink(label = stringResource(id = R.string.about_libraries), onClick = { onOpenLink("$PROJECT_URL#third-parties-and-components") })
+                SettingsLink(label = stringResource(id = R.string.about_libraries), onClick = { onOpenLink("$PROJECT_URL#third-parties-and-components") })
                 BaseHorizontalDivider()
-                AboutLink(label = stringResource(id = R.string.about_support), onClick = { onOpenLink("$PROJECT_URL/issues") })
+                SettingsLink(label = stringResource(id = R.string.about_support), onClick = { onOpenLink("$PROJECT_URL/issues") })
             }
             ItemsGroup(title = stringResource(id = R.string.about_device)) {
                 AboutValue(label = stringResource(id = R.string.about_android_version), value = Build.VERSION.RELEASE)
@@ -152,19 +152,5 @@ private fun AboutValue(
     ) {
         Text(text = label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         Text(text = value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun AboutLink(
-    label: String,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(text = label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
     }
 }

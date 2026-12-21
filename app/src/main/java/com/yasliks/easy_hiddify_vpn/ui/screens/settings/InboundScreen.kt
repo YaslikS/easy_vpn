@@ -106,6 +106,11 @@ private fun InboundContent(
                 )
                 if (state.settings.serviceMode == ServiceMode.VPN) {
                     BaseHorizontalDivider()
+                    TunnelMtuField(
+                        mtu = state.settings.mtu,
+                        onChange = { onEvent(SettingsEvent.ChangeMtu(value = it)) },
+                    )
+                    BaseHorizontalDivider()
                     SettingSwitchItem(
                         title = stringResource(id = R.string.settings_strict_route_title),
                         subtitle = stringResource(id = if (state.settings.vpnCore.isSingBox) {
@@ -121,15 +126,8 @@ private fun InboundContent(
                             ))
                         },
                     )
-                    BaseHorizontalDivider()
-                    if (state.settings.vpnCore.isSingBox) {
-                        Text(
-                            text = stringResource(id = R.string.settings_singbox_tun_stack),
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                            style = VpnTheme.typography.caption,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    } else {
+                    if (!state.settings.vpnCore.isSingBox) {
+                        BaseHorizontalDivider()
                         SettingsOptionPicker(
                             title = stringResource(id = R.string.settings_tun_stack),
                             selected = state.settings.tunStack,
@@ -220,6 +218,28 @@ private fun InboundContent(
             }
         }
     }
+}
+
+@Composable
+private fun TunnelMtuField(
+    mtu: Int,
+    onChange: (Int) -> Unit,
+) {
+    var input by rememberSaveable(mtu) { mutableStateOf(mtu.toString()) }
+    val valid = input.toIntOrNull()?.let { it in 576..9000 } == true
+    OutlinedTextField(
+        value = input,
+        onValueChange = {
+            input = it
+            it.toIntOrNull()?.takeIf { value -> value in 576..9000 }?.let(onChange)
+        },
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        label = { Text(text = stringResource(id = R.string.settings_mtu_label)) },
+        supportingText = { Text(text = stringResource(id = if (valid) R.string.settings_mtu_hint else R.string.settings_mtu_error)) },
+        isError = !valid,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        singleLine = true,
+    )
 }
 
 @Composable
