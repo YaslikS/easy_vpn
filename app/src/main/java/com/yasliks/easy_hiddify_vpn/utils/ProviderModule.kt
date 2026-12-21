@@ -10,6 +10,7 @@ import com.yasliks.business.subscriptions.SubscriptionImport
 import com.yasliks.business.subscriptions.SubscriptionRepository
 import com.yasliks.business.vpn.QuickConnect
 import com.yasliks.business.vpn.VpnConnection
+import com.yasliks.easy_hiddify_vpn.data.subscriptions.AndroidSubscriptionDeviceProvider
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -26,8 +27,13 @@ object ProviderObject {
     fun provideQuickConnect(vpn: VpnConnection): QuickConnect = QuickConnect(vpn = vpn)
 
     @Provides
-    fun provideSubscriptionImport(repository: SubscriptionRepository): SubscriptionImport =
-        SubscriptionImport(repository = repository)
+    fun provideSubscriptionImport(
+        repository: SubscriptionRepository,
+        deviceProvider: AndroidSubscriptionDeviceProvider,
+    ): SubscriptionImport = SubscriptionImport(
+        repository = repository,
+        deviceProvider = deviceProvider,
+    )
 
     @Provides
     fun provideDeleteServer(

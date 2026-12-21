@@ -25,10 +25,11 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "easy_hiddify_vpn"
+rootProject.name = "easy_vpn"
 include(":app")
 include(":easy_hiddify_lib")
 include(":database")
 include(":business")
 include(":data")
 include(":uikit")
+include(":easy_singbox_lib")

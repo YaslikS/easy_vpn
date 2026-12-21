@@ -23,10 +23,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yasliks.business.routing.RoutingRuleEntry
+import com.yasliks.business.settings.VpnSettings
 import com.yasliks.easy_hiddify_vpn.R
 import com.yasliks.easy_hiddify_vpn.ui.screens.routing.components.RoutingRuleEditor
 import com.yasliks.easy_hiddify_vpn.ui.screens.routing.components.RoutingRuleRow
 import com.yasliks.easy_hiddify_vpn.ui.screens.routing.components.RoutingRegionPicker
+import com.yasliks.easy_hiddify_vpn.ui.screens.routing.components.RoutingOptions
+import com.yasliks.easy_hiddify_vpn.ui.screens.settings.SettingsViewModel
+import com.yasliks.easy_hiddify_vpn.ui.screens.settings.model.SettingsEvent
 import com.yasliks.easy_hiddify_vpn.ui.screens.routing.model.RoutingRulesEvent
 import com.yasliks.easy_hiddify_vpn.ui.screens.routing.model.RoutingRulesState
 import com.yasliks.easy_hiddify_vpn.uikit.components.DeleteConfirmationDialog
@@ -36,12 +40,16 @@ import com.yasliks.easy_hiddify_vpn.uikit.theme.VpnTheme
 @Composable
 internal fun RoutingRulesRoute(
     viewModel: RoutingRulesViewModel,
+    settingsViewModel: SettingsViewModel,
     onBack: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val settingsState by settingsViewModel.state.collectAsStateWithLifecycle()
     RoutingRulesContent(
         state = state,
         onEvent = viewModel::onEvent,
+        settings = settingsState.settings,
+        onSettingsEvent = settingsViewModel::onEvent,
         onBack = onBack,
     )
 }
@@ -50,11 +58,13 @@ internal fun RoutingRulesRoute(
 private fun RoutingRulesContent(
     state: RoutingRulesState,
     onEvent: (RoutingRulesEvent) -> Unit,
+    settings: VpnSettings,
+    onSettingsEvent: (SettingsEvent) -> Unit,
     onBack: () -> Unit,
 ) {
     var deletingId by rememberSaveable { mutableStateOf<String?>(null) }
     SettingsDetailLayout(
-        title = stringResource(id = R.string.routing_rules),
+        title = stringResource(id = R.string.settings_routing),
         onBack = onBack,
         actions = {
             RoutingRegionPicker(
@@ -71,11 +81,22 @@ private fun RoutingRulesContent(
     ) { contentModifier, _ ->
         LazyColumn(
             modifier = contentModifier,
-            contentPadding = PaddingValues(all = 16.dp),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                top = 16.dp,
+                end = 16.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
+                RoutingOptions(settings = settings, onEvent = onSettingsEvent)
+            }
+            item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = stringResource(id = R.string.routing_rules),
+                        style = VpnTheme.typography.sectionTitle,
+                    )
                     Text(
                         text = stringResource(id = R.string.routing_rule_priority_hint),
                         style = VpnTheme.typography.caption,

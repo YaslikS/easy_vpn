@@ -22,4 +22,7 @@ data class VpnSettings(
     val resolveDestination: Boolean = false,
     val defaultProxyMode: DefaultProxyMode = DefaultProxyMode.FASTEST,
     val balancerStrategy: BalancerStrategy = BalancerStrategy.ROUND_ROBIN,
+    val vpnCore: VpnCore = VpnCore.HIDDIFY,
+    val singBoxAvailable: Boolean = false,
+    val singBoxTuning: SingBoxTuning = SingBoxTuning(),
 )

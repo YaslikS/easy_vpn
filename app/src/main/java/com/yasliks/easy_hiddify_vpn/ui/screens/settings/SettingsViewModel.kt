@@ -38,6 +38,7 @@ internal class SettingsViewModel @Inject constructor(
     ) { settings, credentialsState, status, savedServers ->
         SettingsUiState(
             settings = settings,
+            vpnCoreLocked = status.connected || status.phase.isTransitioning,
             credentials = if (settings.enableLocalProxy ||
                 ((settings.serviceMode == ServiceMode.PROXY_ONLY || settings.proxyOptions.localEnabled) &&
                     settings.proxyOptions.requireLocalPassword)
@@ -55,6 +56,7 @@ internal class SettingsViewModel @Inject constructor(
         initialValue = SettingsUiState(
             settings = repository.initialSettings,
             credentials = LanCredentialsState.Hidden,
+            vpnCoreLocked = vpn.currentStatus().let { it.connected || it.phase.isTransitioning },
         ),
     )
 
@@ -64,6 +66,7 @@ internal class SettingsViewModel @Inject constructor(
         when (event) {
             is SettingsEvent.Toggle -> setSwitch(setting = event.setting, enabled = event.enabled)
             is SettingsEvent.ChangeDns -> repository.setDns(settings = event.value)
+            is SettingsEvent.ChangeVpnCore -> repository.setVpnCore(core = event.core)
             is SettingsEvent.ChangeTunnelIpMode -> repository.setTunnelIpMode(mode = event.mode)
             is SettingsEvent.ChangeTunStack -> repository.setTunStack(stack = event.stack)
             is SettingsEvent.ChangeTlsFragmentation -> repository.setTlsFragmentation(settings = event.settings)
@@ -81,6 +84,9 @@ internal class SettingsViewModel @Inject constructor(
             }
             is SettingsEvent.ChangeBalancerStrategy -> viewModelScope.launch {
                 repository.setBalancerStrategy(strategy = event.strategy)
+            }
+            is SettingsEvent.ChangeSingBoxTuning -> viewModelScope.launch {
+                repository.setSingBoxTuning(value = event.value)
             }
             is SettingsEvent.ChangeDefaultProxyMode -> viewModelScope.launch {
                 repository.setDefaultProxyMode(mode = event.mode)

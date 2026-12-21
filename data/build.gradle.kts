@@ -30,6 +30,7 @@ dependencies {
     implementation(project(":business"))
     implementation(project(":database"))
     implementation(project(":easy_hiddify_lib"))
+    implementation(project(":easy_singbox_lib"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.datastore.core)
     implementation(libs.hilt)

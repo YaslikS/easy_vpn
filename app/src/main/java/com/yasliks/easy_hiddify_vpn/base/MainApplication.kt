@@ -26,7 +26,6 @@ class MainApplication : Application() {
     override fun onCreate() {
         super.onCreate()
 
-        EasyHiddify.init(this)
         val processName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             getProcessName()
         } else {
@@ -34,6 +33,8 @@ class MainApplication : Application() {
                 ?.firstOrNull { it.pid == Process.myPid() }
                 ?.processName
         }
+        if (processName == "$packageName:singbox" || processName == "$packageName:singbox_probe") return
+        EasyHiddify.init(this)
         if (processName == packageName) installedApps.get()
     }
 

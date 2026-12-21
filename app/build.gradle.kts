@@ -150,7 +150,7 @@ val signedApkFlavor = if (signedByStudio) {
 }
 val signedProdBundle = requestedTask == "bundleProdRelease"
 val releaseVersionRemote = providers.gradleProperty("releaseVersionRemote")
-    .orElse("https://github.com/YaslikS/easy_hiddify_vpn.git")
+    .orElse("https://github.com/YaslikS/easy_vpn.git")
 val releaseVersionFloor = providers.gradleProperty("publishedVersionCode")
     .map { value ->
         value.toIntOrNull()?.takeIf { it in 1..2_100_000_000 }

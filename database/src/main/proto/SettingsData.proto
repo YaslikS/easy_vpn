@@ -12,6 +12,7 @@ message SettingsData {
   bool disable_subscription_auto_connect = 6;
   bool subscription_round_robin = 7;
   BalancerStrategy balancer_strategy = 8;
+  SingBoxTuningData sing_box_tuning = 9;
 
   enum BalancerStrategy {
     ROUND_ROBIN = 0;
@@ -24,4 +25,16 @@ message SettingsData {
     ALL = 1;
     BYPASS_SELECTED = 2;
   }
+}
+
+message SingBoxTuningData {
+  string mux_protocol = 1;
+  int32 max_connections = 2;
+  int32 min_streams = 3;
+  int32 max_streams = 4;
+  string min_tls_version = 5;
+  string max_tls_version = 6;
+  string cipher_suites = 7;
+  string probe_url = 8;
+  int32 probe_interval_seconds = 9;
 }

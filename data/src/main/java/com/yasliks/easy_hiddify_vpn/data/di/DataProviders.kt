@@ -1,5 +1,8 @@
 package com.yasliks.easy_hiddify_vpn.data.di
 
+import com.yasliks.business.vpn.VpnCoreVersions
+import com.yasliks.singbox.SingBox
+
 import android.content.Context
 import androidx.datastore.core.DataStore
 import com.yas.database.repo.AppsRepo
@@ -21,6 +24,12 @@ internal object DataProviders {
     @Provides
     @Singleton
     fun provideEasyHiddify(): EasyHiddify = EasyHiddify.instance
+
+    @Provides
+    fun provideVpnCoreVersions(sdk: EasyHiddify): VpnCoreVersions = object : VpnCoreVersions {
+        override val hiddify: String get() = sdk.coreVersion
+        override val singBox: String get() = SingBox.CORE_VERSION
+    }
 
     @Provides
     @Singleton

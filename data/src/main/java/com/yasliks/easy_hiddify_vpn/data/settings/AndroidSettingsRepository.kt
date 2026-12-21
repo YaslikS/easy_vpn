@@ -1,5 +1,7 @@
 package com.yasliks.easy_hiddify_vpn.data.settings
 
+import com.yasliks.business.settings.SingBoxTuning
+
 import androidx.datastore.core.DataStore
 import com.yasliks.business.settings.DnsSettings
 import com.yasliks.business.settings.DefaultProxyMode
@@ -15,6 +17,9 @@ import com.yasliks.business.settings.DnsStrategy
 import com.yasliks.business.settings.LanCredentials
 import com.yasliks.business.settings.SettingsRepository
 import com.yasliks.business.settings.VpnSettings
+import com.yasliks.business.settings.VpnCore
+import com.yasliks.easy_hiddify_vpn.data.vpn.VpnCorePreference
+import com.yasliks.easy_hiddify_vpn.data.vpn.VpnStarter
 import com.yasliks.business.settings.VpnSwitch
 import com.yasliks.database.data.SettingsData
 import com.yasliks.hiddify_library_lib.EasyHiddify
@@ -32,6 +37,8 @@ import javax.inject.Inject
 
 internal class AndroidSettingsRepository @Inject constructor(
     private val store: DataStore<SettingsData>,
+    private val corePreference: VpnCorePreference,
+    private val vpnStarter: VpnStarter,
     hiddify: EasyHiddify,
 ) : SettingsRepository {
     private val vpn = hiddify.settings
@@ -41,6 +48,7 @@ internal class AndroidSettingsRepository @Inject constructor(
 
     override val settings = combine(
         store.data,
+        corePreference.core,
         merge(
             vpn.dnsOptions,
             vpn.mtu,
@@ -61,7 +69,11 @@ internal class AndroidSettingsRepository @Inject constructor(
             vpn.enableFakeIp,
             vpn.resolveDestination,
         ),
-    ) { stored, _ -> snapshot(stored = stored) }
+    ) { stored, core, _ ->
+        snapshot(stored = stored).copy(vpnCore = core)
+    }
+
+    override fun setVpnCore(core: VpnCore) = vpnStarter.setCore(value = core)
 
     override suspend fun setSwitch(
         setting: VpnSwitch,
@@ -148,6 +160,11 @@ internal class AndroidSettingsRepository @Inject constructor(
     override fun setCustomDirectDomains(value: String) = vpn.setCustomDirectDomains(domains = value)
     override fun setLogLevel(value: String) = vpn.setLogLevel(level = value)
 
+    override suspend fun setSingBoxTuning(value: SingBoxTuning) {
+        require(value.isValid)
+        store.updateData { it.toBuilder().setSingBoxTuning(value.toStorage()).build() }
+    }
+
     override suspend fun getLanCredentials(): LanCredentials {
         val entry = vpn.getLanProxyCredentials()
         return LanCredentials(
@@ -157,6 +174,9 @@ internal class AndroidSettingsRepository @Inject constructor(
     }
 
     private fun snapshot(stored: SettingsData) = VpnSettings(
+        vpnCore = corePreference.core.value,
+        singBoxTuning = stored.toSingBoxTuning(),
+        singBoxAvailable = corePreference.singBoxAvailable,
         autoStartVpn = stored.autoStartVpn,
         dns = vpn.dnsOptions.value.let { options ->
             DnsSettings(

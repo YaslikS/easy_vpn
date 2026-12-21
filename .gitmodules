@@ -1,3 +1,6 @@
 [submodule "easy_hiddify_lib"]
 	path = easy_hiddify_lib
 	url = https://github.com/YaslikS/easy_hiddify_lib.git
+[submodule "easy_singbox_lib"]
+	path = easy_singbox_lib
+	url = https://github.com/YaslikS/easy_singbox_lib.git

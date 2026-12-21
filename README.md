@@ -56,7 +56,7 @@ Debug builds and APK versioning do not use the reservation remote.
 The project is divided into standalone modules:
 
 ```text
-easy_hiddify_vpn/
+easy_vpn/
 ├── app/                  # Main app module (Compose UI, ViewModels, Hilt, Navigation)
 ├── easy_hiddify_lib/     # Connected VPN library (Git Submodule or module)
 └── database/             # Room local database module (DAO, Entities, Repositories)
@@ -105,7 +105,7 @@ Since the `easy_hiddify_lib` library module is linked to the project as a **Git 
 
 ```bash
 # Cloning the project along with all submodules
-git clone --recursive https://github.com/YaslikS/easy_hiddify_vpn.git
+git clone --recursive https://github.com/YaslikS/easy_vpn.git
 ```
 
 If you have already cloned the project using the standard command, fetch the submodules manually:

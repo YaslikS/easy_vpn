@@ -10,17 +10,18 @@ import com.yasliks.hiddify_library_lib.EasyHiddify
 import com.yasliks.hiddify_library_lib.model.TrafficStats
 import com.yasliks.hiddify_library_lib.model.VpnConnectionState
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 internal class SdkVpnConnection @Inject constructor(
     hiddify: EasyHiddify,
     private val starter: VpnStarter,
+    private val core: VpnCorePreference,
+    private val singBox: SingBoxConnection,
 ) : VpnConnection {
     private val sdkState = hiddify.state
     private val settings = hiddify.settings
     override fun requiresVpnPermission(): Boolean = !settings.proxyOnly.value
-    override val status = combine(
+    private val hiddifyStatus = combine(
         sdkState.connected,
         sdkState.connectionState,
         sdkState.activeServerId,
@@ -33,16 +34,56 @@ internal class SdkVpnConnection @Inject constructor(
             activeServerName = name,
         )
     }
-    override val traffic = sdkState.trafficStats.map { it.toVpnTraffic() }
+    override val status = combine(hiddifyStatus, singBox.status, core.core) { hiddify, singBox, selected ->
+        if (useSingBox(
+            hiddify = hiddify,
+            singBox = singBox,
+            singBoxSelected = selected.isSingBox,
+        )) singBox else hiddify
+    }
+    override val traffic = combine(
+        sdkState.trafficStats,
+        hiddifyStatus,
+        singBox.status,
+        singBox.traffic,
+        core.core,
+    ) { stats, hiddify, singBox, singTraffic, selected ->
+        if (useSingBox(
+            hiddify = hiddify,
+            singBox = singBox,
+            singBoxSelected = selected.isSingBox,
+        )) singTraffic else stats.toVpnTraffic()
+    }
 
-    override fun currentStatus(): VpnStatus = VpnStatus(
-        connected = sdkState.connected.value,
-        phase = sdkState.connectionState.value.toConnectionPhase(),
-        activeServerId = sdkState.activeServerId.value,
-        activeServerName = sdkState.activeServerName.value,
-    )
+    override fun currentStatus(): VpnStatus {
+        val hiddifyStatus = VpnStatus(
+            connected = sdkState.connected.value,
+            phase = sdkState.connectionState.value.toConnectionPhase(),
+            activeServerId = sdkState.activeServerId.value,
+            activeServerName = sdkState.activeServerName.value,
+        )
+        val singBoxStatus = singBox.currentStatus()
+        return if (useSingBox(
+            hiddify = hiddifyStatus,
+            singBox = singBoxStatus,
+            singBoxSelected = core.core.value.isSingBox,
+        )) singBoxStatus else hiddifyStatus
+    }
 
-    override fun currentTraffic(): VpnTraffic = sdkState.trafficStats.value.toVpnTraffic()
+    private fun useSingBox(
+        hiddify: VpnStatus,
+        singBox: VpnStatus,
+        singBoxSelected: Boolean,
+    ): Boolean = when {
+        singBox.connected || singBox.phase.isTransitioning -> true
+        hiddify.connected || hiddify.phase.isTransitioning -> false
+        else -> singBoxSelected
+    }
+
+    override fun currentTraffic(): VpnTraffic =
+        if (singBox.active || core.core.value.isSingBox &&
+            !sdkState.connected.value && !sdkState.connectionState.value.isTransitioning
+        ) singBox.currentTraffic() else sdkState.trafficStats.value.toVpnTraffic()
 
     override suspend fun start(
         server: SavedServer,

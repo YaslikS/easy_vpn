@@ -39,6 +39,7 @@ internal fun TlsRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     TlsContent(
         settings = state.settings.tlsFragmentation,
+        singBox = state.settings.vpnCore.isSingBox,
         mixedCaseSni = state.settings.mixedCaseSni,
         activeVlessReality = state.activeVlessReality,
         tlsPadding = state.settings.tlsPadding,
@@ -57,6 +58,7 @@ internal fun TlsRoute(
 @Composable
 private fun TlsContent(
     settings: TlsFragmentation,
+    singBox: Boolean,
     mixedCaseSni: Boolean,
     activeVlessReality: Boolean,
     tlsPadding: TlsPadding,
@@ -78,16 +80,16 @@ private fun TlsContent(
             ItemsGroup(title = stringResource(id = R.string.settings_tls_fragmentation)) {
                 SettingSwitchItem(
                     title = stringResource(id = R.string.settings_tls_fragment_enable),
-                    subtitle = stringResource(id = if (activeVlessReality) {
-                        R.string.settings_tls_inactive_reality
-                    } else {
-                        R.string.settings_tls_fragment_description
+                    subtitle = stringResource(id = when {
+                        activeVlessReality -> R.string.settings_tls_inactive_reality
+                        singBox -> R.string.settings_singbox_tls_fragment_description
+                        else -> R.string.settings_tls_fragment_description
                     }),
                     checked = settings.enabled,
                     onCheckedChange = { onChange(settings.copy(enabled = it)) },
                     enabled = !activeVlessReality,
                 )
-                if (settings.enabled && !activeVlessReality) {
+                if (!singBox && settings.enabled && !activeVlessReality) {
                     BaseHorizontalDivider()
                     SettingsOptionPicker(
                         title = stringResource(id = R.string.settings_tls_fragment_packets),
@@ -110,6 +112,7 @@ private fun TlsContent(
                     )
                 }
             }
+            if (singBox) return@Column
             ItemsGroup(title = stringResource(id = R.string.settings_tls_sni_group)) {
                 SettingSwitchItem(
                     title = stringResource(id = R.string.settings_tls_mixed_case_sni),

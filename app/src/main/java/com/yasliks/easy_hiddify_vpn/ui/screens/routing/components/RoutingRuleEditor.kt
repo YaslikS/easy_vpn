@@ -69,16 +69,22 @@ internal fun RoutingRuleEditor(
                                 id = when (draft.match) {
                                     RoutingMatch.IP_CIDR -> R.string.routing_example_cidr
                                     RoutingMatch.RULE_SET_URL -> R.string.routing_example_rule_set_url
+                                    RoutingMatch.GEOIP -> R.string.routing_example_geoip
+                                    RoutingMatch.GEOSITE -> R.string.routing_example_geosite
                                     RoutingMatch.DOMAIN, RoutingMatch.DOMAIN_SUFFIX -> R.string.routing_example_domain
                                 },
                             ),
                         )
                     },
                     supportingText = {
-                        if (draft.match == RoutingMatch.RULE_SET_URL) {
-                            Text(text = stringResource(id = R.string.routing_rule_set_url_hint))
-                        } else if (error) {
-                            Text(text = stringResource(id = R.string.routing_rule_invalid_value))
+                        when {
+                            error -> Text(text = stringResource(id = R.string.routing_rule_invalid_value))
+                            draft.match == RoutingMatch.RULE_SET_URL ->
+                                Text(text = stringResource(id = R.string.routing_rule_set_url_hint))
+                            draft.match == RoutingMatch.GEOIP ->
+                                Text(text = stringResource(id = R.string.routing_geoip_hint))
+                            draft.match == RoutingMatch.GEOSITE ->
+                                Text(text = stringResource(id = R.string.routing_geosite_hint))
                         }
                     },
                     isError = error,
@@ -138,6 +144,8 @@ internal val RoutingMatch.label: Int
         RoutingMatch.DOMAIN_SUFFIX -> R.string.routing_match_suffix
         RoutingMatch.IP_CIDR -> R.string.routing_match_cidr
         RoutingMatch.RULE_SET_URL -> R.string.routing_match_rule_set_url
+        RoutingMatch.GEOIP -> R.string.routing_match_geoip
+        RoutingMatch.GEOSITE -> R.string.routing_match_geosite
     }
 
 @get:StringRes

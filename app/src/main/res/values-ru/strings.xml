@@ -1,4 +1,40 @@
 <resources>
+    <string name="settings_sections">Разделы</string>
+    <string name="settings_routing">Маршрутизация</string>
+    <string name="settings_diagnostics">Диагностика</string>
+    <string name="settings_log_level_value">Уровень логирования: %1$s</string>
+    <string name="singbox_tuning">Расширенные настройки sing-box</string>
+    <string name="singbox_mux_protocol">Протокол мультиплексирования</string>
+    <string name="singbox_max_connections">Максимум соединений</string>
+    <string name="singbox_min_streams">Минимум потоков на соединение</string>
+    <string name="singbox_max_streams">Максимум потоков на соединение</string>
+    <string name="singbox_mux_limits_hint">Лимиты: 0–1024. Значение 0 — автоматически. Для максимума потоков оба других лимита должны быть равны 0.</string>
+    <string name="singbox_min_tls">Минимальная версия TLS</string>
+    <string name="singbox_max_tls">Максимальная версия TLS</string>
+    <string name="singbox_tls_default">По умолчанию</string>
+    <string name="singbox_tls_ciphers">Наборы шифров TLS 1.2</string>
+    <string name="singbox_tls_ciphers_hint">Имена через запятую. Пример: TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256. Пустое поле оставляет значения ядра.</string>
+    <string name="singbox_probe_url">HTTPS-адрес проверки</string>
+    <string name="singbox_probe_interval">Интервал фоновой проверки (секунды)</string>
+    <string name="singbox_probe_interval_hint">10–3600 секунд. Применяется к автоматическим проверкам серверов при активном подключении.</string>
+    <string name="singbox_tuning_invalid">Проверьте лимиты, настройки TLS и HTTPS-адрес.</string>
+    <string name="about_app">О приложении</string>
+    <string name="about_app_version">Версия приложения</string>
+    <string name="about_version_value">%1$s (%2$d)</string>
+    <string name="about_hiddify_version">Версия Hiddify</string>
+    <string name="about_singbox_version">Версия sing-box</string>
+    <string name="about_links">Ссылки</string>
+    <string name="about_source">Исходный код</string>
+    <string name="about_license">Лицензия</string>
+    <string name="about_libraries">Сторонние компоненты</string>
+    <string name="about_support">Поддержка на GitHub</string>
+    <string name="about_device">Устройство</string>
+    <string name="about_android_version">Версия Android</string>
+    <string name="about_device_model">Модель</string>
+    <string name="about_hwid">HWID</string>
+    <string name="about_hwid_description">У каждого сервера подписки свой HWID. Нажмите на строку, чтобы скопировать его.</string>
+    <string name="about_hwid_empty">HWID появится здесь после добавления подписки.</string>
+    <string name="about_copy_hwid">Скопировать HWID</string>
     <!-- ==================== App & Navigation ==================== -->
     <string name="main">Главная</string>
     <string name="apps">Приложения</string>
@@ -68,6 +104,8 @@
 
     <string name="settings_strict_route_title">Строгая маршрутизация</string>
     <string name="settings_strict_route_subtitle">Предотвращает утечку IP при смене сети.</string>
+    <string name="settings_singbox_strict_route_subtitle">Направляет все адреса включённых семейств IP в туннель для приложений, использующих VPN.</string>
+    <string name="settings_lan_permission_required">Разрешите доступ к локальной сети в настройках Android, чтобы запустить LAN-прокси.</string>
 
     <string name="settings_adblock_title">Блокировка рекламы и трекеров</string>
     <string name="settings_adblock_subtitle">Блокирует рекламу и трекеры на уровне DNS.</string>
@@ -201,6 +239,10 @@
     <string name="routing_match_domain">Точный домен</string>
     <string name="routing_match_suffix">Суффикс домена</string>
     <string name="routing_match_cidr">IP-подсеть (CIDR)</string>
+    <string name="routing_match_geoip">GeoIP (страна)</string>
+    <string name="routing_match_geosite">GeoSite (категория доменов)</string>
+    <string name="routing_geoip_hint">Введите двухбуквенный код страны. Чтобы проверять IP при подключении по домену, включите разрешение адреса назначения.</string>
+    <string name="routing_geosite_hint">Введите категорию из каталога sing-geosite, например youtube или category-ads-all.</string>
     <string name="auto_select_server">Автовыбор самого быстрого сервера</string>
     <string name="auto_select_no_response">Ни один сервер подписки не ответил.</string>
     <string name="settings_resolve_destination_title">Определять адрес назначения</string>
@@ -242,6 +284,7 @@
     <string name="settings_tls_fragmentation">Фрагментация TLS</string>
     <string name="settings_tls_fragment_enable">Включить фрагментацию</string>
     <string name="settings_tls_fragment_description">Применяется к поддерживаемым ссылкам на серверы с TLS поверх TCP.</string>
+    <string name="settings_singbox_tls_fragment_description">Включает фрагментацию TLS для поддерживаемых TCP-ссылок. Размер фрагментов и задержку определяет ядро.</string>
     <string name="settings_tls_fragment_packets">Пакеты фрагментации</string>
     <string name="settings_tls_fragment_size">Размер фрагмента (байты)</string>
     <string name="settings_tls_fragment_delay">Задержка фрагмента (мс)</string>
@@ -254,4 +297,7 @@
     <string name="settings_tls_padding_description">Добавляет заполнение в TLS ClientHello при фиксированном отпечатке uTLS.</string>
     <string name="settings_tls_padding_size">Размер padding (байты)</string>
     <string name="settings_tls_inactive_reality">Эта настройка не применяется к активному профилю VLESS + REALITY.</string>
+    <string name="settings_vpn_core">Ядро VPN</string>
+    <string name="settings_vpn_core_disconnect_first">Отключите VPN, чтобы сменить ядро.</string>
+    <string name="settings_vpn_core_arm64">Для sing-box нужно устройство ARM64.</string>
 </resources>
