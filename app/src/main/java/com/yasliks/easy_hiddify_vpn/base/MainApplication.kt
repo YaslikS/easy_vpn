@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Process
 import androidx.core.content.getSystemService
 import com.yasliks.easy_hiddify_vpn.data.apps.InstalledAppsSync
+import com.yasliks.easy_hiddify_vpn.widget.VpnWidgetUpdater
 import dagger.Lazy
 import com.yasliks.hiddify_library_lib.EasyHiddify
 import dagger.hilt.android.HiltAndroidApp
@@ -17,6 +18,9 @@ class MainApplication : Application() {
 
     @Inject
     lateinit var installedApps: Lazy<InstalledAppsSync>
+
+    @Inject
+    lateinit var widgetUpdater: Lazy<VpnWidgetUpdater>
 
     override fun attachBaseContext(base: Context?) {
         super.attachBaseContext(base)
@@ -35,7 +39,10 @@ class MainApplication : Application() {
         }
         if (processName == "$packageName:singbox" || processName == "$packageName:singbox_probe") return
         EasyHiddify.init(this)
-        if (processName == packageName) installedApps.get()
+        if (processName == packageName) {
+            installedApps.get()
+            widgetUpdater.get().start()
+        }
     }
 
     companion object {
