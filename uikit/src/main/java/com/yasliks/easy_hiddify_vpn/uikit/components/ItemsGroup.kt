@@ -13,7 +13,7 @@ import com.yasliks.easy_hiddify_vpn.uikit.theme.VpnTheme
 
 @Composable
 fun ItemsGroup(
-    title: String,
+    title: String = "",
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
@@ -21,13 +21,14 @@ fun ItemsGroup(
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
     ) {
-        Text(
-            text = title,
-            style = VpnTheme.typography.itemTitle,
-            color = MaterialTheme.colorScheme.primary,
-
-            modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 6.dp)
-        )
+        if (title.isNotBlank()) {
+            Text(
+                text = title,
+                style = VpnTheme.typography.itemTitle,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 6.dp)
+            )
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
