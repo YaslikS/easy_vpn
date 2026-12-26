@@ -1,6 +1,5 @@
 package com.yasliks.easy_hiddify_vpn.ui.screens.settings.components
 
-import android.content.res.Configuration
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -10,16 +9,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
+import com.yasliks.easy_hiddify_vpn.uikit.components.useSideBySideLayout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.yasliks.easy_hiddify_vpn.R
@@ -31,10 +32,11 @@ internal fun SettingsDetailLayout(
     title: String,
     onBack: () -> Unit,
     actions: @Composable RowScope.() -> Unit = {},
-    sidebar: @Composable () -> Unit = {},
+    saveEnabled: Boolean = false,
+    onSave: (() -> Unit)? = null,
     content: @Composable (Modifier, Boolean) -> Unit,
 ) {
-    if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+    if (useSideBySideLayout() && !LocalSettingsDetailPane.current) {
         ScreenWrapper(showTopBar = false) {
             Row(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
                 Column(
@@ -54,7 +56,13 @@ internal fun SettingsDetailLayout(
                         )
                     }
                     Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), content = actions)
-                    sidebar()
+                    if (onSave != null) {
+                        SettingsSaveButton(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                            enabled = saveEnabled,
+                            onSave = onSave,
+                        )
+                    }
                 }
                 content(
                     Modifier.weight(0.7f).fillMaxHeight(),
@@ -66,7 +74,16 @@ internal fun SettingsDetailLayout(
         ScreenWrapper(
             title = title,
             navigationIcon = { DetailBackButton(onBack = onBack) },
-            actions = actions,
+            actions = {
+                actions()
+                if (onSave != null) {
+                    SettingsSaveButton(
+                        modifier = Modifier.padding(end = 16.dp),
+                        enabled = saveEnabled,
+                        onSave = onSave,
+                    )
+                }
+            },
         ) { padding ->
             content(
                 Modifier.fillMaxSize().padding(padding),
@@ -74,6 +91,20 @@ internal fun SettingsDetailLayout(
             )
         }
     }
+}
+
+@Composable
+private fun SettingsSaveButton(
+    modifier: Modifier,
+    enabled: Boolean,
+    onSave: () -> Unit,
+) {
+    Button(
+        modifier = modifier,
+        shape = RoundedCornerShape(size = 16.dp),
+        enabled = enabled,
+        onClick = onSave,
+    ) { Text(text = stringResource(id = R.string.save)) }
 }
 
 @Composable

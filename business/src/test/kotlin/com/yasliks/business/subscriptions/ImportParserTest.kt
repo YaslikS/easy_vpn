@@ -58,6 +58,23 @@ class ImportParserTest {
     }
 
     @Test
+    fun acceptsDecoratedProfileNamesWithoutRelaxingEndpointValidation() {
+        val preview = ImportParser.parse(input = """
+            vless://id@vpn.example:443#🇫🇮 Finland | [01] # A+B
+            hysteria2://pass@vpn.example:443#%F0%9F%8C%90%20Speed%20%7C%2099%25
+            ss://YWVzOnBhc3M@vpn.example:443#100% free | test
+            vless://id@bad host:443#Bad endpoint
+        """.trimIndent())
+
+        assertEquals(
+            listOf("🇫🇮 Finland | [01] # A+B", "🌐 Speed | 99%", "100% free | test"),
+            preview.servers.map { it.name },
+        )
+        assertEquals(1, preview.skipped)
+        assertEquals(preview.servers, preview.servers.map { ImportParser.parse(input = it.config).servers.single() })
+    }
+
+    @Test
     fun subscriptionRequiresHttpsAndRejectsCredentials() {
         assertThrows(IllegalArgumentException::class.java) {
             SubscriptionDownload.parseUrl(input = "http://vpn.example/list")

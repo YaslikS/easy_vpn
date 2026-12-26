@@ -1,6 +1,5 @@
 package com.yasliks.easy_hiddify_vpn.ui.screens.main
 
-import android.content.res.Configuration
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -13,6 +12,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import com.yasliks.easy_hiddify_vpn.uikit.components.useSideBySideLayout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -49,7 +49,7 @@ internal fun MainContent(
     }
 
     val configuration = LocalConfiguration.current
-    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val isLandscape = useSideBySideLayout()
     val density = LocalDensity.current
 
     val maxRadius = remember(configuration.screenWidthDp, configuration.screenHeightDp, density) {

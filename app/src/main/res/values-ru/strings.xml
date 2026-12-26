@@ -1,4 +1,10 @@
 <resources>
+    <string name="settings_appearance">Оформление</string>
+    <string name="settings_language">Язык приложения</string>
+    <string name="settings_theme">Тема</string>
+    <string name="settings_follow_system">Как в системе</string>
+    <string name="settings_theme_light">Светлая</string>
+    <string name="settings_theme_dark">Тёмная</string>
     <string name="settings_sections">Разделы</string>
     <string name="settings_routing">Маршрутизация</string>
     <string name="settings_diagnostics">Диагностика</string>

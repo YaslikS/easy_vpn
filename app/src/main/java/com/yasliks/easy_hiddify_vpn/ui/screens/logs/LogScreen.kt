@@ -2,7 +2,6 @@ package com.yasliks.easy_hiddify_vpn.ui.screens.logs
 
 import android.annotation.SuppressLint
 import android.content.ClipData
-import android.content.res.Configuration
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -13,7 +12,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.LocalConfiguration
+import com.yasliks.easy_hiddify_vpn.uikit.components.useSideBySideLayout
+import com.yasliks.easy_hiddify_vpn.ui.screens.settings.components.LocalSettingsDetailPane
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -79,8 +79,7 @@ private fun LogContent(
     state: LogUiState,
     onEvent: (LogEvent) -> Unit,
 ) {
-    val configuration = LocalConfiguration.current
-    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val isLandscape = useSideBySideLayout() && !LocalSettingsDetailPane.current
 
     val listState = rememberLazyListState(
         initialFirstVisibleItemIndex = (state.entries.size - 1).coerceAtLeast(0)

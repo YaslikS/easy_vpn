@@ -1,5 +1,12 @@
 package com.yasliks.easy_hiddify_vpn.ui.screens.settings
 
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import com.yasliks.easy_hiddify_vpn.prefs.AppTheme
+import com.yasliks.easy_hiddify_vpn.ui.screens.settings.model.AppLanguage
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -69,6 +76,7 @@ private fun ApplicationSettingsContent(
         onBack = onBack,
     ) { modifier, _ ->
         Column(modifier = modifier.verticalScroll(rememberScrollState()).padding(top = 12.dp)) {
+            AppearanceSettings()
             ItemsGroup(title = stringResource(id = R.string.settings_vpn_core)) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -135,6 +143,39 @@ private fun ApplicationSettingsContent(
                 SettingsLink(label = stringResource(id = R.string.settings_view_logs), onClick = onOpenLogs)
             }
         }
+    }
+}
+
+@Composable
+private fun AppearanceSettings() {
+    val context = LocalContext.current
+    var theme by remember(context) { mutableStateOf(AppTheme.read(context = context)) }
+    val currentLanguage = AppCompatDelegate.getApplicationLocales()[0]?.language
+    var language by remember(currentLanguage) {
+        mutableStateOf(AppLanguage.entries.firstOrNull { it.tag == currentLanguage } ?: AppLanguage.SYSTEM)
+    }
+    ItemsGroup(title = stringResource(id = R.string.settings_appearance)) {
+        SettingsOptionPicker(
+            title = stringResource(id = R.string.settings_language),
+            selected = language,
+            options = AppLanguage.entries,
+            label = { it.label },
+            onChange = {
+                language = it
+                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(it.tag))
+            },
+        )
+        BaseHorizontalDivider()
+        SettingsOptionPicker(
+            title = stringResource(id = R.string.settings_theme),
+            selected = theme,
+            options = AppTheme.entries,
+            label = { it.label },
+            onChange = {
+                theme = it
+                it.apply(context = context)
+            },
+        )
     }
 }
 

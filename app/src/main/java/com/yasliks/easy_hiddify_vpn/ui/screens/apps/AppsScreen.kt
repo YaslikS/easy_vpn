@@ -1,12 +1,11 @@
 package com.yasliks.easy_hiddify_vpn.ui.screens.apps
 
-import android.content.res.Configuration
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
+import com.yasliks.easy_hiddify_vpn.uikit.components.useSideBySideLayout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,8 +34,7 @@ private fun AppsContent(
     state: AppsUiState,
     onEvent: (AppsEvent) -> Unit,
 ) {
-    val configuration = LocalConfiguration.current
-    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val isLandscape = useSideBySideLayout()
 
     ScreenWrapper(
         title = stringResource(R.string.tunneling),

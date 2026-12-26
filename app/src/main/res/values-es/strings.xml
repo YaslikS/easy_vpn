@@ -1,4 +1,10 @@
 <resources>
+    <string name="settings_appearance">Apariencia</string>
+    <string name="settings_language">Idioma de la aplicación</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_follow_system">Predeterminado del sistema</string>
+    <string name="settings_theme_light">Claro</string>
+    <string name="settings_theme_dark">Oscuro</string>
     <!-- ==================== App & Navigation ==================== -->
     <string name="main">Inicio</string>
     <string name="apps">Aplicaciones</string>

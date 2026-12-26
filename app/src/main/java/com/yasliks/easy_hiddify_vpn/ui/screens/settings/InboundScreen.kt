@@ -14,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -78,9 +77,30 @@ private fun InboundContent(
     onEvent: (SettingsEvent) -> Unit,
     onBack: () -> Unit,
 ) {
+    val proxy = state.settings.proxyOptions
+    val showLocalPort = state.settings.serviceMode == ServiceMode.PROXY_ONLY || proxy.localEnabled
+    val showLanPort = state.settings.enableLocalProxy
+    var localInput by rememberSaveable(proxy.localPort, showLocalPort) { mutableStateOf(proxy.localPort.toString()) }
+    var lanInput by rememberSaveable(proxy.lanPort, showLanPort) { mutableStateOf(proxy.lanPort.toString()) }
+    val localPort = localInput.toIntOrNull()?.takeIf { it in 1024..65535 }
+    val lanPort = lanInput.toIntOrNull()?.takeIf { it in 1024..65535 }
     SettingsDetailLayout(
         title = stringResource(id = R.string.settings_inbound),
         onBack = onBack,
+        saveEnabled = localPort != null && lanPort != null && localPort != lanPort &&
+            (localPort != proxy.localPort || lanPort != proxy.lanPort),
+        onSave = if (showLocalPort || showLanPort) {
+            {
+                if (localPort != null && lanPort != null && localPort != lanPort) {
+                    onEvent(SettingsEvent.ChangeProxyOptions(options = proxy.copy(
+                        localPort = localPort,
+                        lanPort = lanPort,
+                    )))
+                }
+            }
+        } else {
+            null
+        },
     ) { contentModifier, _ ->
         Column(
             modifier = contentModifier.verticalScroll(rememberScrollState()),
@@ -157,16 +177,12 @@ private fun InboundContent(
                         style = VpnTheme.typography.caption,
                     )
                 }
-                if (state.settings.serviceMode == ServiceMode.PROXY_ONLY || state.settings.proxyOptions.localEnabled) {
+                if (showLocalPort) {
                     BaseHorizontalDivider()
                     ProxyPortField(
-                        port = state.settings.proxyOptions.localPort,
-                        otherPort = state.settings.proxyOptions.lanPort,
-                        onSave = { port ->
-                            onEvent(SettingsEvent.ChangeProxyOptions(
-                                options = state.settings.proxyOptions.copy(localPort = port),
-                            ))
-                        },
+                        input = localInput,
+                        invalid = localPort == null || localPort == lanPort,
+                        onChange = { localInput = it },
                     )
                     BaseHorizontalDivider()
                     SettingSwitchItem(
@@ -199,16 +215,12 @@ private fun InboundContent(
                         ))
                     },
                 )
-                if (state.settings.enableLocalProxy) {
+                if (showLanPort) {
                     BaseHorizontalDivider()
                     ProxyPortField(
-                        port = state.settings.proxyOptions.lanPort,
-                        otherPort = state.settings.proxyOptions.localPort,
-                        onSave = { port ->
-                            onEvent(SettingsEvent.ChangeProxyOptions(
-                                options = state.settings.proxyOptions.copy(lanPort = port),
-                            ))
-                        },
+                        input = lanInput,
+                        invalid = lanPort == null || lanPort == localPort,
+                        onChange = { lanInput = it },
                     )
                     LanProxyCredentialsSection(
                         state = state.credentials,
@@ -244,30 +256,19 @@ private fun TunnelMtuField(
 
 @Composable
 private fun ProxyPortField(
-    port: Int,
-    otherPort: Int,
-    onSave: (Int) -> Unit,
+    input: String,
+    invalid: Boolean,
+    onChange: (String) -> Unit,
 ) {
-    var input by rememberSaveable(port) { mutableStateOf(port.toString()) }
     OutlinedTextField(
         value = input,
-        onValueChange = { value -> if (value.length <= 5 && value.all { it in '0'..'9' }) input = value },
+        onValueChange = { value -> if (value.length <= 5 && value.all { it in '0'..'9' }) onChange(value) },
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         label = { Text(text = stringResource(id = R.string.settings_proxy_port)) },
-        isError = input.toIntOrNull()?.let { it !in 1024..65535 || it == otherPort } != false,
+        isError = invalid,
         supportingText = { Text(text = stringResource(id = R.string.settings_proxy_port_hint)) },
-        trailingIcon = {
-            TextButton(
-                enabled = input.toIntOrNull()?.let { it in 1024..65535 && it != otherPort && it != port } == true,
-                onClick = {
-                    input.toIntOrNull()?.takeIf { it in 1024..65535 && it != otherPort }?.let(onSave)
-                },
-            ) {
-                Text(text = stringResource(id = R.string.save))
-            }
-        },
     )
 }
 

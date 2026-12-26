@@ -12,7 +12,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,14 +53,8 @@ private fun SingBoxTuningContent(
     SettingsDetailLayout(
         title = stringResource(id = R.string.singbox_tuning),
         onBack = onBack,
-        actions = {
-            TextButton(
-                enabled = draft.isValid && draft != value,
-                onClick = { onEvent(SettingsEvent.ChangeSingBoxTuning(value = draft)) },
-            ) {
-                Text(text = stringResource(id = R.string.save))
-            }
-        },
+        saveEnabled = draft.isValid && draft != value,
+        onSave = { onEvent(SettingsEvent.ChangeSingBoxTuning(value = draft)) },
     ) { modifier, _ ->
         Column(
             modifier = modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),

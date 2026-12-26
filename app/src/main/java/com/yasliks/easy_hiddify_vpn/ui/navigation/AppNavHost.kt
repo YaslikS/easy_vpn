@@ -113,6 +113,7 @@ internal fun AppNavHost(
                     onOpen = { route ->
                         navController.navigate(route = route) { launchSingleTop = true }
                     },
+                    logs = logs,
                 )
             }
             composable<AppRoute.ApplicationSettings> {

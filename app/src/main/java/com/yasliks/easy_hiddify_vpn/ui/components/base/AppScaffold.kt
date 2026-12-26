@@ -1,6 +1,5 @@
 package com.yasliks.easy_hiddify_vpn.ui.components.base
 
-import android.content.res.Configuration
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -16,7 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
+import com.yasliks.easy_hiddify_vpn.uikit.components.useSideBySideLayout
 import com.yasliks.easy_hiddify_vpn.ui.navigation.AppRoute
 
 @Composable
@@ -26,7 +25,7 @@ internal fun AppScaffold(
     onNavigate: (AppRoute) -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val showRail = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val showRail = useSideBySideLayout()
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
@@ -53,7 +52,9 @@ internal fun AppScaffold(
                 modifier = Modifier.weight(1f).then(
                     if (showRail) {
                         Modifier.windowInsetsPadding(
-                            insets = WindowInsets.systemBars.only(sides = WindowInsetsSides.End),
+                            insets = WindowInsets.systemBars.only(
+                                sides = WindowInsetsSides.End + WindowInsetsSides.Bottom,
+                            ),
                         )
                     } else {
                         Modifier.padding(bottom = padding.calculateBottomPadding())

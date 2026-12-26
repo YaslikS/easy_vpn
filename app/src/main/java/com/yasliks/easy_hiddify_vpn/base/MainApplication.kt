@@ -6,6 +6,8 @@ import android.app.ActivityManager
 import android.os.Build
 import android.os.Process
 import androidx.core.content.getSystemService
+import androidx.appcompat.app.AppCompatDelegate
+import com.yasliks.easy_hiddify_vpn.prefs.AppTheme
 import com.yasliks.easy_hiddify_vpn.data.apps.InstalledAppsSync
 import com.yasliks.easy_hiddify_vpn.widget.VpnWidgetUpdater
 import dagger.Lazy
@@ -40,6 +42,7 @@ class MainApplication : Application() {
         if (processName == "$packageName:singbox" || processName == "$packageName:singbox_probe") return
         EasyHiddify.init(this)
         if (processName == packageName) {
+            AppCompatDelegate.setDefaultNightMode(AppTheme.read(context = this).nightMode)
             installedApps.get()
             widgetUpdater.get().start()
         }

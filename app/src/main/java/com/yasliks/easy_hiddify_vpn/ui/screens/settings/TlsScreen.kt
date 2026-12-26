@@ -7,7 +7,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,9 +66,38 @@ private fun TlsContent(
     onMixedCaseSniChange: (Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
+    val editFragment = !singBox && settings.enabled && !activeVlessReality
+    val editPadding = !singBox && tlsPadding.enabled && !activeVlessReality
+    var sizeInput by rememberSaveable(settings.size.first, settings.size.last, editFragment) {
+        mutableStateOf("${settings.size.first}-${settings.size.last}")
+    }
+    var delayInput by rememberSaveable(settings.delayMs.first, settings.delayMs.last, editFragment) {
+        mutableStateOf("${settings.delayMs.first}-${settings.delayMs.last}")
+    }
+    var paddingInput by rememberSaveable(tlsPadding.size.first, tlsPadding.size.last, editPadding) {
+        mutableStateOf("${tlsPadding.size.first}-${tlsPadding.size.last}")
+    }
+    val size = remember(sizeInput) { parseTlsRange(input = sizeInput, allowed = 1..1500) }
+    val delay = remember(delayInput) { parseTlsRange(input = delayInput, allowed = 0..100) }
+    val padding = remember(paddingInput) { parseTlsRange(input = paddingInput, allowed = 1..16000) }
     SettingsDetailLayout(
         title = stringResource(id = R.string.settings_tls),
         onBack = onBack,
+        saveEnabled = (!editFragment || size != null && delay != null) && (!editPadding || padding != null) &&
+            (editFragment && (size != settings.size || delay != settings.delayMs) ||
+                editPadding && padding != tlsPadding.size),
+        onSave = if (editFragment || editPadding) {
+            {
+                if (editFragment && size != null && delay != null && (size != settings.size || delay != settings.delayMs)) {
+                    onChange(settings.copy(size = size, delayMs = delay))
+                }
+                if (editPadding && padding != null && padding != tlsPadding.size) {
+                    onPaddingChange(tlsPadding.copy(size = padding))
+                }
+            }
+        } else {
+            null
+        },
     ) { contentModifier, _ ->
         Column(modifier = contentModifier.verticalScroll(rememberScrollState())) {
             Text(
@@ -89,7 +117,7 @@ private fun TlsContent(
                     onCheckedChange = { onChange(settings.copy(enabled = it)) },
                     enabled = !activeVlessReality,
                 )
-                if (!singBox && settings.enabled && !activeVlessReality) {
+                if (editFragment) {
                     BaseHorizontalDivider()
                     SettingsOptionPicker(
                         title = stringResource(id = R.string.settings_tls_fragment_packets),
@@ -100,15 +128,17 @@ private fun TlsContent(
                     )
                     TlsRangeField(
                         title = stringResource(id = R.string.settings_tls_fragment_size),
-                        value = settings.size,
+                        input = sizeInput,
                         allowed = 1..1500,
-                        onSave = { onChange(settings.copy(size = it)) },
+                        invalid = size == null,
+                        onChange = { sizeInput = it },
                     )
                     TlsRangeField(
                         title = stringResource(id = R.string.settings_tls_fragment_delay),
-                        value = settings.delayMs,
+                        input = delayInput,
                         allowed = 0..100,
-                        onSave = { onChange(settings.copy(delayMs = it)) },
+                        invalid = delay == null,
+                        onChange = { delayInput = it },
                     )
                 }
             }
@@ -138,13 +168,14 @@ private fun TlsContent(
                     onCheckedChange = { onPaddingChange(tlsPadding.copy(enabled = it)) },
                     enabled = !activeVlessReality,
                 )
-                if (tlsPadding.enabled && !activeVlessReality) {
+                if (editPadding) {
                     BaseHorizontalDivider()
                     TlsRangeField(
                         title = stringResource(id = R.string.settings_tls_padding_size),
-                        value = tlsPadding.size,
+                        input = paddingInput,
                         allowed = 1..16000,
-                        onSave = { onPaddingChange(tlsPadding.copy(size = it)) },
+                        invalid = padding == null,
+                        onChange = { paddingInput = it },
                     )
                 }
             }
@@ -155,37 +186,31 @@ private fun TlsContent(
 @Composable
 private fun TlsRangeField(
     title: String,
-    value: IntRange,
+    input: String,
     allowed: IntRange,
-    onSave: (IntRange) -> Unit,
+    invalid: Boolean,
+    onChange: (String) -> Unit,
 ) {
-    var input by rememberSaveable(value.first, value.last) { mutableStateOf("${value.first}-${value.last}") }
-    val parsed = remember(input, allowed.first, allowed.last) {
-        val first = input.substringBefore('-').trim().toIntOrNull()
-        val last = input.substringAfter('-', missingDelimiterValue = input).trim().toIntOrNull()
-        if (first != null && last != null && first in allowed && last in first..allowed.last) {
-            first..last
-        } else {
-            null
-        }
-    }
     OutlinedTextField(
         value = input,
-        onValueChange = { if (it.length <= 12) input = it },
+        onValueChange = { if (it.length <= 12) onChange(it) },
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
         singleLine = true,
         label = { Text(text = title) },
-        isError = parsed == null,
+        isError = invalid,
         supportingText = {
             Text(text = stringResource(R.string.settings_tls_fragment_range_hint, allowed.first, allowed.last))
         },
-        trailingIcon = {
-            TextButton(
-                enabled = parsed != null && parsed != value,
-                onClick = { parsed?.let(onSave) },
-            ) { Text(text = stringResource(id = R.string.save)) }
-        },
     )
+}
+
+private fun parseTlsRange(
+    input: String,
+    allowed: IntRange,
+): IntRange? {
+    val first = input.substringBefore('-').trim().toIntOrNull() ?: return null
+    val last = input.substringAfter('-', missingDelimiterValue = input).trim().toIntOrNull() ?: return null
+    return if (first in allowed && last in first..allowed.last) first..last else null
 }
 
 private val FragmentPackets.label: Int

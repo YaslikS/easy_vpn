@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -86,33 +85,21 @@ private fun DnsContent(
     val remoteEndpoint = remember(remote, normalizeDns) { normalizeDns(remote) }
     val directEndpoint = remember(direct, normalizeDns) { normalizeDns(direct) }
 
-    val saveButton: @Composable () -> Unit = remember(
-        remote, direct, remoteStrategy, directStrategy, remoteEndpoint, directEndpoint, settings, onEvent,
-    ) {
-        {
-            Button(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                shape = RoundedCornerShape(size = 16.dp),
-                enabled = remoteEndpoint != null && directEndpoint != null &&
-                    (remoteEndpoint != settings.remote || directEndpoint != settings.direct ||
-                        remoteStrategy != settings.remoteStrategy || directStrategy != settings.directStrategy),
-                onClick = {
-                    onEvent(SettingsEvent.ChangeDns(value = DnsSettings(
-                        remote = remote,
-                        direct = direct,
-                        remoteStrategy = remoteStrategy,
-                        directStrategy = directStrategy,
-                    )))
-                },
-            ) { Text(text = stringResource(id = R.string.save)) }
-        }
-    }
-
     SettingsDetailLayout(
         title = stringResource(id = R.string.dns_settings),
         onBack = onBack,
-        sidebar = saveButton,
-    ) { contentModifier, isLandscape ->
+        saveEnabled = remoteEndpoint != null && directEndpoint != null &&
+            (remoteEndpoint != settings.remote || directEndpoint != settings.direct ||
+                remoteStrategy != settings.remoteStrategy || directStrategy != settings.directStrategy),
+        onSave = {
+            onEvent(SettingsEvent.ChangeDns(value = DnsSettings(
+                remote = remote,
+                direct = direct,
+                remoteStrategy = remoteStrategy,
+                directStrategy = directStrategy,
+            )))
+        },
+    ) { contentModifier, _ ->
         LazyColumn(
             modifier = contentModifier,
             contentPadding = PaddingValues(bottom = 16.dp),
@@ -174,7 +161,6 @@ private fun DnsContent(
                     )
                 }
             }
-            if (!isLandscape) item { saveButton() }
         }
     }
 }
