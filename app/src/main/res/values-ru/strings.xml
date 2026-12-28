@@ -1,4 +1,6 @@
 <resources>
+    <string name="settings_ping_servers_on_connect">Во время подключения пинговать сервера</string>
+    <string name="settings_ping_servers_on_connect_hint">Проверять серверы выбранной подписки или группы «Добавленные».</string>
     <string name="manual_server_settings">Добавленные вручную серверы</string>
     <string name="manual_ping_on_open_hint">Измерять задержку добавленных вручную серверов.</string>
     <string name="manual_wifi_switch_hint">Срабатывает через минуту на Wi-Fi, если в имени активного сервера есть «only Mobile».</string>

@@ -40,6 +40,10 @@ class MeasureServerLatency(
         )
     }
 
+    suspend fun measureServerGroup(subscriptionUrl: String) {
+        runMeasurement(subscriptionUrl = subscriptionUrl) {}
+    }
+
     private suspend fun runMeasurement(
         subscriptionUrl: String?,
         onPending: (PersistentSet<Int>) -> Unit,

@@ -23,6 +23,18 @@ class MeasureServerLatencyTest {
         assertNull(fixture.measure.fastestInSubscription(subscriptionUrl = "first") {})
     }
 
+    @Test
+    fun connectionProbeOnlyMeasuresTheSelectedServerGroup() = runBlocking {
+        val fixture = Fixture(responses = emptyMap())
+
+        fixture.measure.measureServerGroup(subscriptionUrl = "second")
+        assertEquals(listOf("other"), fixture.probed)
+
+        fixture.probed.clear()
+        fixture.measure.measureServerGroup(subscriptionUrl = "")
+        assertEquals(listOf("manual"), fixture.probed)
+    }
+
     private class Fixture(private val responses: Map<String, Long>) : ServerRepository, LatencyProbe {
         override val servers = flowOf(persistentListOf<SavedServer>())
         override val maxBatchSize = 2
@@ -34,6 +46,7 @@ class MeasureServerLatencyTest {
             SavedServer(id = 2, name = "Fast", config = "fast", subscriptionUrl = "first"),
             SavedServer(id = 3, name = "Offline", config = "offline", pingMs = 1, subscriptionUrl = "first"),
             SavedServer(id = 4, name = "Other", config = "other", pingMs = 1, subscriptionUrl = "second"),
+            SavedServer(id = 5, name = "Manual", config = "manual"),
         )
 
         override suspend fun getServer(id: Int) = getAll().firstOrNull { it.id == id }

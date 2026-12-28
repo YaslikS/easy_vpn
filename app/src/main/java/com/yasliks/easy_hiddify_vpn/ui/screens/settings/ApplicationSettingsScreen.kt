@@ -111,6 +111,20 @@ private fun ApplicationSettingsContent(
                 )
             }
             ItemsGroup(title = stringResource(id = R.string.servers_subscription)) {
+                SettingSwitchItem(
+                    title = stringResource(id = R.string.settings_ping_servers_on_connect),
+                    subtitle = stringResource(id = R.string.settings_ping_servers_on_connect_hint),
+                    checked = state.settings.pingServersOnConnect,
+                    onCheckedChange = {
+                        onEvent(
+                            SettingsEvent.Toggle(
+                                setting = VpnSwitch.PING_SERVERS_ON_CONNECT,
+                                enabled = it,
+                            ),
+                        )
+                    },
+                )
+                BaseHorizontalDivider()
                 SettingsOptionPicker(
                     title = stringResource(id = R.string.settings_default_proxy),
                     selected = state.settings.defaultProxyMode,

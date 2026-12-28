@@ -25,4 +25,5 @@ data class VpnSettings(
     val vpnCore: VpnCore = VpnCore.HIDDIFY,
     val singBoxAvailable: Boolean = false,
     val singBoxTuning: SingBoxTuning = SingBoxTuning(),
+    val pingServersOnConnect: Boolean = false,
 )

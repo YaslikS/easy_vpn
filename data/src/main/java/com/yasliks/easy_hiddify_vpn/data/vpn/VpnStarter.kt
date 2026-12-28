@@ -28,12 +28,18 @@ import com.yasliks.easy_hiddify_vpn.data.settings.toSingBoxTuning
 import com.yasliks.singbox.model.SingBoxBalancerStrategy
 import com.yasliks.singbox.model.SingBoxProxyOptions
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Single entry point for starting the VPN.
@@ -54,6 +60,8 @@ internal class VpnStarter @Inject constructor(
     private val measureLatency: MeasureServerLatency,
 ) {
     private val startLock = Mutex()
+    private val probeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val connectionProbe = AtomicReference<Job?>(null)
 
     fun setCore(value: VpnCore) {
         if (!startLock.tryLock()) return
@@ -62,6 +70,7 @@ internal class VpnStarter @Inject constructor(
             if (singBox.active || hiddify.state.connected.value ||
                 phase == VpnConnectionState.CONNECTED || phase.isTransitioning
             ) return
+            connectionProbe.getAndSet(null)?.cancel()
             core.set(core = value)
         } finally {
             startLock.unlock()
@@ -113,16 +122,18 @@ internal class VpnStarter @Inject constructor(
             if (hiddify.state.connectionState.value.isTransitioning ||
                 singBox.active || useSingBox && hiddify.state.connected.value
             ) return StartVpnResult.Busy
+            connectionProbe.getAndSet(null)?.cancel()
             val requested = SavedServer(
                 id = serverId,
                 name = serverName,
                 config = config,
             )
             val stored = settings.data.first()
+            val savedServer = serverRepo.getServer(id = serverId)
             val subscriptionUrl = if (allowSubscriptionAuto && !stored.disableSubscriptionAutoConnect &&
                 !config.trimStart().startsWith(char = '{')
             ) {
-                serverRepo.getServer(id = serverId)?.subscriptionUrl?.takeIf { it.isNotBlank() }
+                savedServer?.subscriptionUrl?.takeIf { it.isNotBlank() }
             } else {
                 null
             }
@@ -143,12 +154,16 @@ internal class VpnStarter @Inject constructor(
                     )
                 }
             }
-            return startResolvedServer(
+            val result = startResolvedServer(
                 server = requested,
                 useSingBox = useSingBox,
                 disconnectText = disconnectText,
                 subscriptionUrl = subscriptionUrl,
             )
+            if (result == StartVpnResult.Requested && stored.pingServersOnConnect && savedServer != null) {
+                pingConnectionGroup(subscriptionUrl = savedServer.subscriptionUrl.orEmpty())
+            }
+            return result
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: RuntimeException) {
@@ -156,6 +171,20 @@ internal class VpnStarter @Inject constructor(
         } finally {
             startLock.unlock()
         }
+    }
+
+    private fun pingConnectionGroup(subscriptionUrl: String) {
+        val job = probeScope.launch(start = CoroutineStart.LAZY) {
+            try {
+                measureLatency.measureServerGroup(subscriptionUrl = subscriptionUrl)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Latency measurement is optional and does not affect the VPN connection.
+            }
+        }
+        connectionProbe.getAndSet(job)?.cancel()
+        job.start()
     }
 
     private suspend fun startResolvedServer(
@@ -306,6 +335,7 @@ internal class VpnStarter @Inject constructor(
     }
 
     fun stopVpn() {
+        connectionProbe.getAndSet(null)?.cancel()
         try {
             if (singBox.active) singBox.stop() else hiddify.stopVpn()
         } catch (_: RuntimeException) {

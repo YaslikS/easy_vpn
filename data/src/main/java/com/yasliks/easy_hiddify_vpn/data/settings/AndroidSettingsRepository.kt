@@ -83,6 +83,9 @@ internal class AndroidSettingsRepository @Inject constructor(
             VpnSwitch.AUTO_START -> store.updateData { current ->
                 current.toBuilder().setAutoStartVpn(enabled).build()
             }
+            VpnSwitch.PING_SERVERS_ON_CONNECT -> store.updateData { current ->
+                current.toBuilder().setPingServersOnConnect(enabled).build()
+            }
             VpnSwitch.BYPASS_LAN -> vpn.setBypassLan(bypass = enabled)
             VpnSwitch.STRICT_ROUTE -> vpn.setStrictRoute(enable = enabled)
             VpnSwitch.MUX -> vpn.setEnableMux(enable = enabled)
@@ -178,6 +181,7 @@ internal class AndroidSettingsRepository @Inject constructor(
         singBoxTuning = stored.toSingBoxTuning(),
         singBoxAvailable = corePreference.singBoxAvailable,
         autoStartVpn = stored.autoStartVpn,
+        pingServersOnConnect = stored.pingServersOnConnect,
         dns = vpn.dnsOptions.value.let { options ->
             DnsSettings(
                 remote = options.remote,

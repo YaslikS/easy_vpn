@@ -14,6 +14,7 @@ message SettingsData {
   BalancerStrategy balancer_strategy = 8;
   SingBoxTuningData sing_box_tuning = 9;
   ManualServerSettingsData manual_server_settings = 10;
+  bool ping_servers_on_connect = 11;
 
   enum BalancerStrategy {
     ROUND_ROBIN = 0;
