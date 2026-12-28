@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.automirrored.filled.Input
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Security
@@ -172,6 +173,7 @@ private fun SettingsContent(
             SettingsLink(
                 label = stringResource(id = R.string.settings_deep_links),
                 onClick = { onOpen(AppRoute.DeepLinks) },
+                leadingIcon = Icons.Default.Link,
                 selected = selected == "deep-links",
             )
         }
