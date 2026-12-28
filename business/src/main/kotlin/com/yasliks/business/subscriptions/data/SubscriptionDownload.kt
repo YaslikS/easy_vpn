@@ -3,6 +3,8 @@ package com.yasliks.business.subscriptions.data
 import com.yasliks.business.subscriptions.domain.ImportParser
 import com.yasliks.business.subscriptions.domain.Subscription
 import com.yasliks.business.subscriptions.domain.SubscriptionTitle
+import com.yasliks.business.subscriptions.domain.SubscriptionTraffic
+import com.yasliks.business.subscriptions.domain.SubscriptionRequestOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -64,6 +66,7 @@ internal object SubscriptionDownload {
                 previous.port != (next.port.takeIf { it != -1 } ?: 443)
             ) {
                 deviceHeaders.forEach { removeHeader(it) }
+                removeHeader("Cookie")
             }
         }.build()
     }
@@ -72,6 +75,22 @@ internal object SubscriptionDownload {
         ?.firstOrNull { it.substringBefore('=').trim().equals("expire", ignoreCase = true) }
         ?.substringAfter('=', "")?.trim()?.toLongOrNull()
         ?.takeIf { it in 1..253402300799L }
+
+    internal fun parseTraffic(header: String?): SubscriptionTraffic? {
+        if (header == null) return null
+        val values = header.split(';').mapNotNull { item ->
+            val parts = item.split('=', limit = 2)
+            if (parts.size != 2) return@mapNotNull null
+            val value = parts[1].trim().toLongOrNull()?.takeIf { it >= 0 } ?: return@mapNotNull null
+            parts[0].trim().lowercase(java.util.Locale.ROOT) to value
+        }.toMap()
+        if ("upload" !in values && "download" !in values && "total" !in values) return null
+        return SubscriptionTraffic(
+            uploadBytes = values["upload"] ?: 0,
+            downloadBytes = values["download"] ?: 0,
+            totalBytes = values["total"]?.takeIf { it > 0 },
+        )
+    }
 
     fun parseUrl(input: String): URI = URI(input.trim().also { require(it.length <= 8_192) }).also {
         require(it.scheme.equals("https", ignoreCase = true) && it.host != null)
@@ -84,15 +103,26 @@ internal object SubscriptionDownload {
         callFactory: Call.Factory? = null,
         deadlineMillis: Long = DEADLINE_MS,
         device: SubscriptionDevice? = null,
+        options: SubscriptionRequestOptions = SubscriptionRequestOptions(),
     ): SubscriptionContent = withTimeoutOrNull(timeMillis = deadlineMillis) {
-        val factory = callFactory ?: withContext(context = Dispatchers.IO) { httpClient }
+        val factory = callFactory ?: withContext(context = Dispatchers.IO) {
+            httpClient.newBuilder()
+                .connectTimeout(options.timeoutSeconds.toLong(), TimeUnit.SECONDS)
+                .readTimeout(options.timeoutSeconds.toLong(), TimeUnit.SECONDS)
+                .build()
+        }
         suspendCancellableCoroutine { continuation ->
             val request = Request.Builder().url(source.toString()).apply {
-                if (device != null) {
+                options.userAgent?.takeIf { it.isNotBlank() }?.let { header("User-Agent", it) }
+                if (device != null && options.sendDeviceInfo) {
                     header("X-HWID", device.id)
                     header("X-Device-OS", device.os)
                     header("X-Ver-OS", device.osVersion)
                     header("X-Device-Model", device.model)
+                }
+                if (device != null && options.sendHwidCookie) {
+                    require(device.id.matches(Regex("[A-Za-z0-9._~-]+")))
+                    header("Cookie", "hwid=${device.id}")
                 }
             }.build()
             val call = factory.newCall(request)
@@ -112,6 +142,7 @@ internal object SubscriptionDownload {
                                     url = source.toString(),
                                     expiresAt = parseExpiry(header = response.header("Subscription-Userinfo")),
                                     title = SubscriptionTitle.parse(header = response.header("Profile-Title")),
+                                    traffic = parseTraffic(header = response.header("Subscription-Userinfo")),
                                 ),
                             )
                         }

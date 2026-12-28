@@ -47,6 +47,8 @@ internal fun VpnControlPanel(
         label = "vpnControlContainer",
     )
     Surface(
+        onClick = onToggle,
+        enabled = !connectionState.isTransitioning,
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         color = containerColor,
@@ -72,7 +74,6 @@ internal fun VpnControlPanel(
                     VpnButton(
                         isConnected = isConnected,
                         isTransitioning = connectionState.isTransitioning,
-                        onClick = onToggle,
                         modifier = Modifier.onGloballyPositioned { coordinates ->
                             onButtonPositioned(
                                 coordinates.positionInRoot() + Offset(

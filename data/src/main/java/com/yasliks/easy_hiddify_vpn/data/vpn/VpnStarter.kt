@@ -1,5 +1,8 @@
 package com.yasliks.easy_hiddify_vpn.data.vpn
 
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
+
 import androidx.datastore.core.DataStore
 import com.yas.database.repo.ServerRepo
 import com.yasliks.business.apps.AppSelectionGate
@@ -79,10 +82,34 @@ internal class VpnStarter @Inject constructor(
         serverId: Int,
         disconnectText: String,
         allowSubscriptionAuto: Boolean = true,
+        replaceActiveId: Int? = null,
     ): StartVpnResult {
         if (!startLock.tryLock()) return StartVpnResult.Busy
         try {
             val useSingBox = core.core.value.isSingBox
+            if (replaceActiveId != null) {
+                val singStatus = singBox.currentStatus()
+                val activeId = if (singStatus.connected) singStatus.activeServerId
+                    else if (hiddify.state.connected.value) hiddify.state.activeServerId.value else null
+                if (activeId != replaceActiveId || singStatus.phase.isTransitioning ||
+                    hiddify.state.connectionState.value.isTransitioning
+                ) return StartVpnResult.Busy
+                if (!hiddify.settings.proxyOnly.value && selectionGate.withStableSelection {
+                        settings.data.first().routingMode() == AppRoutingMode.ONLY_SELECTED &&
+                            installedApps.selectedPackages().isEmpty()
+                    }
+                ) return StartVpnResult.NoSelectedApps
+                if (singStatus.connected) singBox.stop() else hiddify.stopVpn()
+                val stopped = withTimeoutOrNull(timeMillis = 5_000) {
+                    while (singBox.active || hiddify.state.connected.value ||
+                        hiddify.state.connectionState.value.isTransitioning
+                    ) {
+                        delay(timeMillis = 100)
+                    }
+                    true
+                }
+                if (stopped != true) return StartVpnResult.Failed
+            }
             if (hiddify.state.connectionState.value.isTransitioning ||
                 singBox.active || useSingBox && hiddify.state.connected.value
             ) return StartVpnResult.Busy
@@ -153,6 +180,9 @@ internal class VpnStarter @Inject constructor(
         }
         withContext(context = Dispatchers.IO) {
             if (hiddify.state.connectionState.value.isTransitioning) return@withContext StartVpnResult.Busy
+            val profile = serverRepo.getServer(id = server.id)?.subscriptionUrl
+                ?.let { url -> serverRepo.getSubscription(url = url)?.routingProfile }.orEmpty()
+            val routingRules = com.yasliks.business.routing.SubscriptionRoutingProfile.parse(input = profile)
             if (useSingBox) {
                 val balancing = stored.subscriptionRoundRobin && subscriptionUrl != null
                 val tuning = stored.toSingBoxTuning()
@@ -199,7 +229,15 @@ internal class VpnStarter @Inject constructor(
                     ),
                     probeOptions = tuning.toProbeOptions(),
                     logLevel = hiddify.settings.logLevel.value,
-                    routing = hiddify.settings.toSingBoxRoutingOptions(),
+                    routing = hiddify.settings.toSingBoxRoutingOptions().let { defaults ->
+                        defaults.copy(rules = routingRules.map { rule ->
+                            com.yasliks.singbox.model.SingBoxRoutingRule(
+                                match = com.yasliks.singbox.model.SingBoxRoutingMatch.valueOf(rule.match.name),
+                                values = listOf(rule.value),
+                                action = com.yasliks.singbox.model.SingBoxRoutingAction.valueOf(rule.action.name),
+                            )
+                        } + defaults.rules)
+                    },
                     dns = hiddify.settings.dnsOptions.value.let { options ->
                         DnsSettings(
                             remote = options.remote,
@@ -221,6 +259,14 @@ internal class VpnStarter @Inject constructor(
                     AppRoutingMode.BYPASS_SELECTED -> SdkAppRoutingMode.BYPASS_SELECTED
                 },
                 disconnectText = disconnectText,
+                subscriptionRules = routingRules.map { rule ->
+                    com.yasliks.hiddify_library_lib.model.RoutingRule(
+                        id = rule.id,
+                        match = com.yasliks.hiddify_library_lib.model.RoutingMatch.valueOf(rule.match.name),
+                        value = rule.value,
+                        action = com.yasliks.hiddify_library_lib.model.RoutingAction.valueOf(rule.action.name),
+                    )
+                },
                 alternativeConfigs = if (subscriptionUrl == null) {
                     emptyList()
                 } else {

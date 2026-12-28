@@ -1,5 +1,7 @@
 package com.yasliks.easy_hiddify_vpn.ui.screens.main.components
 
+import com.yasliks.easy_hiddify_vpn.uikit.components.ListItemTitle
+
 import com.yasliks.easy_hiddify_vpn.uikit.components.SwipeActionRow
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -15,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
@@ -33,6 +36,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yasliks.business.servers.SavedServer
 import com.yasliks.business.subscriptions.domain.Subscription
+import com.yasliks.business.subscriptions.domain.SubscriptionTraffic
+import android.text.format.Formatter
+import androidx.compose.ui.platform.LocalContext
 import com.yasliks.easy_hiddify_vpn.R
 import com.yasliks.business.subscriptions.domain.SubscriptionTitle
 import com.yasliks.easy_hiddify_vpn.uikit.components.BaseHorizontalDivider
@@ -209,7 +215,11 @@ internal fun ServersListSection(
     collapsedGroups: ImmutableSet<String>,
     onToggleGroup: (String) -> Unit,
     onRefreshSubscription: (String) -> Unit,
+    onOpenSubscription: (String) -> Unit,
     onConnectFastest: (String) -> Unit,
+    onPingManualServers: () -> Unit,
+    manualSettings: com.yasliks.business.servers.ManualServerSettings,
+    onOpenManualSettings: () -> Unit,
     canConnectFastest: Boolean,
     onDeleteSubscription: (String) -> Unit,
     pingingServerIds: ImmutableSet<Int>,
@@ -232,13 +242,22 @@ internal fun ServersListSection(
                 )
             }.toImmutableList()
     }
+    val subscriptionSorts = remember(subscriptions) {
+        subscriptions.associate { it.url to it.sort }
+    }
+    val alwaysExpanded = remember(subscriptions) {
+        subscriptions.filterNot { it.allowCollapse }.map { it.url }.toSet()
+    }
     val titles = remember(subscriptions) {
         subscriptions.associate {
-            it.url to (it.titleNotNull.takeIf { title -> title.isNotEmpty() } ?: SubscriptionTitle.fromUrl(url = it.url))
+            it.url to (it.displayTitle.takeIf { title -> title.isNotEmpty() } ?: SubscriptionTitle.fromUrl(url = it.url))
         }
     }
     val expirationByUrl = remember(subscriptions) {
         subscriptions.filter { it.expiresAtNotNull > 0 }.associate { it.url to it.expiresAtNotNull }
+    }
+    val trafficByUrl = remember(subscriptions) {
+        subscriptions.mapNotNull { entry -> entry.traffic?.let { entry.url to it } }.toMap()
     }
     val now by rememberSubscriptionTime(active = expirationByUrl.isNotEmpty())
     LazyColumn(
@@ -247,9 +266,12 @@ internal fun ServersListSection(
             .padding(bottom = 12.dp),
     ) {
         groups.forEachIndexed { groupIndex, serverGroup ->
-            val (url, group) = serverGroup
+            val (url, unsortedGroup) = serverGroup
+            val sort = if (url.isEmpty()) manualSettings.sort else subscriptionSorts[url]
+            val group = sort?.sort(servers = unsortedGroup)?.toImmutableList() ?: unsortedGroup
             val groupKey = serverGroup.key
-            val expanded = groupKey !in collapsedGroups
+            val canCollapse = if (url.isEmpty()) manualSettings.allowCollapse else url !in alwaysExpanded
+            val expanded = !canCollapse || groupKey !in collapsedGroups
             item(key = groupKey) {
                 Column(modifier = Modifier.animateItem()) {
                     if (groupIndex > 0 && groups[groupIndex - 1].key in collapsedGroups) {
@@ -262,12 +284,14 @@ internal fun ServersListSection(
                     }
                     SwipeActionRow(
                         isConnected = isConnected,
-                        primaryActionIcon = Icons.Outlined.Refresh,
-                        onPrimaryAction = { onRefreshSubscription(url) },
+                        primaryActionIcon = Icons.Default.Settings,
+                        onPrimaryAction = {
+                            if (url.isEmpty()) onOpenManualSettings() else onOpenSubscription(url)
+                        },
                         onDelete = { onDeleteSubscription(url) },
                         deleteTitle = stringResource(id = R.string.import_delete_subscription),
                         deleteMessage = stringResource(id = R.string.import_delete_subscription_message),
-                        enabled = url.isNotEmpty(),
+                        deleteEnabled = url.isNotEmpty(),
                         restingShape = RoundedCornerShape(12.dp),
                     ) {
                         ServerGroupHeader(
@@ -278,12 +302,18 @@ internal fun ServersListSection(
                                     ?: stringResource(id = R.string.servers_subscription)
                             },
                             expiresAt = expirationByUrl[url] ?: 0L,
+                            traffic = trafficByUrl[url],
                             now = if (url in expirationByUrl) now else 0L,
                             expanded = expanded,
                             isConnected = isConnected,
-                            onToggle = { onToggleGroup(groupKey) },
+                            onToggle = if (canCollapse) ({ onToggleGroup(groupKey) }) else null,
                             onRefresh = { onRefreshSubscription(url) },
-                            onAutoSelect = if (url.isNotEmpty()) ({ onConnectFastest(url) }) else null,
+                            onAutoSelect = if (url.isNotEmpty()) ({ onConnectFastest(url) }) else onPingManualServers,
+                            latencyActionLabel = if (url.isNotEmpty()) {
+                                R.string.auto_select_server
+                            } else {
+                                R.string.ping_manual_servers
+                            },
                             autoSelectEnabled = canConnectFastest,
                         )
                     }
@@ -317,6 +347,9 @@ internal fun ServersListSection(
                         isSelected = server.id == effectiveSelectedId,
                         isCurrentConnected = isConnected && activeServerId == server.id,
                         isVpnActive = isConnected,
+                        hideSettings = subscriptions.any {
+                            it.url == server.subscriptionUrlNotNull && it.hideServerSettings
+                        },
                         actions = ServerItemActions(
                             onConnect = { onConnectClick(server) },
                             onEdit = { onEditClick(server) },
@@ -335,12 +368,14 @@ internal fun ServersListSection(
 private fun ServerGroupHeader(
     title: String,
     expiresAt: Long,
+    traffic: SubscriptionTraffic?,
     now: Long,
     expanded: Boolean,
     isConnected: Boolean,
-    onToggle: () -> Unit,
+    onToggle: (() -> Unit)?,
     onRefresh: () -> Unit,
-    onAutoSelect: (() -> Unit)?,
+    onAutoSelect: () -> Unit,
+    latencyActionLabel: Int,
     autoSelectEnabled: Boolean,
 ) {
     val arrowRotation by animateFloatAsState(
@@ -353,21 +388,26 @@ private fun ServerGroupHeader(
             .padding(vertical = 3.dp)
             .clip(RoundedCornerShape(12.dp))
             .clickable(
+                enabled = onToggle != null,
                 role = Role.Button,
-                onClick = onToggle,
+                onClick = { onToggle?.invoke() },
             )
             .heightIn(min = 48.dp)
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(
+            ListItemTitle(
                 text = title,
                 style = VpnTheme.typography.itemTitle,
                 color = if (isConnected) VpnTheme.colors.onConnectedSurface else MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
             )
+            if (traffic != null) {
+                SubscriptionTrafficIndicator(
+                    traffic = traffic,
+                    isConnected = isConnected,
+                )
+            }
             if (expiresAt > 0) {
                 Text(
                     text = subscriptionRemainingLabel(expiresAt = expiresAt, now = now),
@@ -395,22 +435,47 @@ private fun ServerGroupHeader(
                 }
             }
         }
-        if (onAutoSelect != null) {
-            IconButton(
-                onClick = onAutoSelect,
-                enabled = autoSelectEnabled,
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Speed,
-                    contentDescription = stringResource(id = R.string.auto_select_server),
-                )
-            }
+        IconButton(
+            onClick = onAutoSelect,
+            enabled = autoSelectEnabled,
+        ) {
+            Icon(
+                imageVector = Icons.Default.Speed,
+                contentDescription = stringResource(id = latencyActionLabel),
+            )
         }
-        Icon(
+        if (onToggle != null) Icon(
             imageVector = Icons.Default.ExpandMore,
             contentDescription = null,
             tint = if (isConnected) VpnTheme.colors.onConnectedSurface else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.rotate(arrowRotation),
         )
+    }
+}
+
+@Composable
+private fun SubscriptionTrafficIndicator(
+    traffic: SubscriptionTraffic,
+    isConnected: Boolean,
+) {
+    val context = LocalContext.current
+    val label = stringResource(
+        R.string.subscription_traffic_usage,
+        Formatter.formatFileSize(context, traffic.usedBytes),
+        traffic.totalBytes?.let { Formatter.formatFileSize(context, it) }
+            ?: stringResource(id = R.string.subscription_traffic_unlimited),
+    )
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+        Text(
+            text = label,
+            style = VpnTheme.typography.caption,
+            color = if (isConnected) VpnTheme.colors.onConnectedSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (traffic.progress != null) {
+            LinearProgressIndicator(
+                progress = { traffic.progress ?: 0f },
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            )
+        }
     }
 }

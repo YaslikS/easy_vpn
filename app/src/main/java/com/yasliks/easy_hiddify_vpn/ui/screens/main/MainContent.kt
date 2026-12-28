@@ -31,6 +31,7 @@ import kotlin.math.hypot
 @Composable
 internal fun MainContent(
     state: MainUiState,
+    onOpenManualSettings: () -> Unit,
     onEvent: (MainEvent) -> Unit,
 ) {
     val displayedServerName = remember(
@@ -146,7 +147,11 @@ internal fun MainContent(
                             collapsedGroups = state.collapsedGroups,
                             onToggleGroup = { onEvent(MainEvent.ToggleGroup(key = it)) },
                             onRefreshSubscription = { onEvent(MainEvent.RefreshSubscription(url = it)) },
+                            onOpenSubscription = { onEvent(MainEvent.OpenSubscription(url = it)) },
                             onConnectFastest = { onEvent(MainEvent.ConnectFastest(subscriptionUrl = it)) },
+                            onPingManualServers = { onEvent(MainEvent.PingManualServers) },
+                            manualSettings = state.manualSettings,
+                            onOpenManualSettings = onOpenManualSettings,
                             canConnectFastest = !state.isPinging && !state.connectionState.isTransitioning,
                             onDeleteSubscription = { onEvent(MainEvent.DeleteSubscription(url = it)) },
                             pingingServerIds = state.pingingServerIds,

@@ -33,6 +33,13 @@ class MeasureServerLatency(
             }
     }
 
+    suspend fun measureManualServers(onPending: (PersistentSet<Int>) -> Unit) {
+        runMeasurement(
+            subscriptionUrl = "",
+            onPending = onPending,
+        )
+    }
+
     private suspend fun runMeasurement(
         subscriptionUrl: String?,
         onPending: (PersistentSet<Int>) -> Unit,
@@ -41,14 +48,14 @@ class MeasureServerLatency(
         try {
             if (subscriptionUrl == null) servers.clearPing()
             val (json, links) = servers.getAll()
-                .filter { subscriptionUrl == null || it.subscriptionUrl == subscriptionUrl }
+                .filter { subscriptionUrl == null || it.subscriptionUrlNotNull == subscriptionUrl }
                 .partition { it.config.trimStart().startsWith(char = '{') }
             for (batch in links.chunked(size = probe.maxBatchSize) + json.map { listOf(element = it) }) {
                 measure(
                     batch = batch,
                     onPending = onPending,
                 ) { server, pingMs ->
-                    if (subscriptionUrl != null && pingMs > 0) measured.add(server.copy(pingMs = pingMs))
+                    if (!subscriptionUrl.isNullOrEmpty() && pingMs > 0) measured.add(server.copy(pingMs = pingMs))
                 }
             }
         } finally {

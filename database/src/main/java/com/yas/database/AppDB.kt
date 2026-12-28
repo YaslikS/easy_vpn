@@ -16,6 +16,16 @@ import com.yas.database.migrations.MIGRATION_4_5
 import com.yas.database.migrations.MIGRATION_5_6
 import com.yas.database.migrations.MIGRATION_6_7
 import com.yas.database.migrations.MIGRATION_7_8
+import com.yas.database.migrations.MIGRATION_8_9
+import com.yas.database.migrations.MIGRATION_9_10
+import com.yas.database.migrations.MIGRATION_10_11
+import com.yas.database.migrations.MIGRATION_11_12
+import com.yas.database.migrations.MIGRATION_12_13
+import com.yas.database.migrations.MIGRATION_13_14
+import com.yas.database.migrations.MIGRATION_14_15
+import com.yas.database.migrations.MIGRATION_15_16
+import com.yas.database.migrations.MIGRATION_16_17
+import com.yas.database.migrations.MIGRATION_17_18
 
 
 @Database(
@@ -24,7 +34,7 @@ import com.yas.database.migrations.MIGRATION_7_8
         ServerDTO::class,
         SubscriptionDTO::class,
     ],
-    version = 8,
+    version = 18,
     exportSchema = true,
 )
 internal abstract class AppDB : RoomDatabase() {
@@ -61,6 +71,16 @@ internal abstract class AppDB : RoomDatabase() {
             MIGRATION_5_6,
             MIGRATION_6_7,
             MIGRATION_7_8,
+            MIGRATION_8_9,
+            MIGRATION_9_10,
+            MIGRATION_10_11,
+            MIGRATION_11_12,
+            MIGRATION_12_13,
+            MIGRATION_13_14,
+            MIGRATION_14_15,
+            MIGRATION_15_16,
+            MIGRATION_16_17,
+            MIGRATION_17_18,
         ).build()
     }
 

@@ -56,6 +56,7 @@ fun SwipeActionRow(
     primaryActionEnabled: Boolean = true,
     backgroundColor: Color = Color.Transparent,
     restingShape: Shape = RectangleShape,
+    deleteEnabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     if (!enabled) {
@@ -73,6 +74,7 @@ fun SwipeActionRow(
     var dragging by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     val canSwipeRight by rememberUpdatedState(newValue = primaryActionEnabled)
+    val canSwipeLeft by rememberUpdatedState(newValue = deleteEnabled)
     LaunchedEffect(key1 = primaryActionEnabled) {
         if (!primaryActionEnabled && offset.value > 0f) {
             dragging = false
@@ -118,7 +120,7 @@ fun SwipeActionRow(
                         scope.launch(start = CoroutineStart.UNDISPATCHED) {
                             val width = rowSize.width.toFloat()
                             offset.snapTo(targetValue = (offset.value + delta).coerceIn(
-                                minimumValue = -width,
+                                 minimumValue = if (canSwipeLeft) -width else 0f,
                                 maximumValue = if (canSwipeRight) width else 0f,
                             ))
                         }
@@ -129,7 +131,8 @@ fun SwipeActionRow(
                     scope.launch {
                         val width = rowSize.width.toFloat()
                         when {
-                            offset.value < 0 && (-offset.value > width * 0.3f || velocity < -1500f) -> {
+                             canSwipeLeft && offset.value < 0 &&
+                                 (-offset.value > width * 0.3f || velocity < -1500f) -> {
                                 offset.animateTo(
                                     targetValue = -with(density) { 96.dp.toPx() }.coerceAtMost(width * 0.4f),
                                     animationSpec = spring(),

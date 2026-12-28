@@ -28,6 +28,8 @@ internal fun MainRoute(
     onImportClick: () -> Unit,
     onRefreshSubscription: (String) -> Unit,
     onDeleteSubscription: (String) -> Unit,
+    onOpenSubscription: (String) -> Unit,
+    onOpenManualSettings: () -> Unit,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -37,6 +39,10 @@ internal fun MainRoute(
     var pendingServerId by rememberSaveable { mutableStateOf<Int?>(null) }
     var pendingManual by rememberSaveable { mutableStateOf(false) }
     val state by serverViewModel.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(serverViewModel) {
+        serverViewModel.applySubscriptionOpeningBehavior()
+    }
 
     LaunchedEffect(serverViewModel, context, lifecycle) {
         lifecycle.repeatOnLifecycle(state = Lifecycle.State.STARTED) {
@@ -112,11 +118,13 @@ internal fun MainRoute(
     }
     MainContent(
         state = state,
+        onOpenManualSettings = onOpenManualSettings,
         onEvent = { event ->
             when (val action = serverViewModel.onEvent(event = event)) {
                 is MainAction.RequestConnection -> requestPermissions(action)
                 is MainAction.Copy -> copyServerConfig(action.server)
                 is MainAction.RefreshSubscription -> onRefreshSubscription(action.url)
+                is MainAction.OpenSubscription -> onOpenSubscription(action.url)
                 is MainAction.DeleteSubscription -> onDeleteSubscription(action.url)
                 MainAction.OpenImport -> onImportClick()
                 MainAction.ShowNoResponsiveServers -> Unit

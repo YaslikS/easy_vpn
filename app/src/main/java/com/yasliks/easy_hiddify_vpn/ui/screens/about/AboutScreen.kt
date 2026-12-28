@@ -6,10 +6,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.Icon
@@ -33,7 +35,10 @@ import com.yasliks.easy_hiddify_vpn.ui.screens.about.model.SubscriptionHwid
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.components.SettingsDetailLayout
 import com.yasliks.easy_hiddify_vpn.uikit.components.BaseHorizontalDivider
 import com.yasliks.easy_hiddify_vpn.uikit.components.ItemsGroup
+import com.yasliks.easy_hiddify_vpn.uikit.components.ListItemTitle
 import com.yasliks.easy_hiddify_vpn.uikit.components.SettingsLink
+import com.yasliks.easy_hiddify_vpn.uikit.components.listPanel
+import com.yasliks.easy_hiddify_vpn.uikit.components.listPanelColor
 import com.yasliks.easy_hiddify_vpn.uikit.theme.VpnTheme
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -81,41 +86,111 @@ private fun AboutContent(
         title = stringResource(id = R.string.about_app),
         onBack = onBack,
     ) { modifier, _ ->
-        Column(
-            modifier = modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        LazyColumn(
+            modifier = modifier,
+            contentPadding = PaddingValues(
+                top = 8.dp,
+                bottom = 24.dp,
+            ),
         ) {
-            ItemsGroup(title = stringResource(id = R.string.about_app)) {
-                AboutValue(
-                    label = stringResource(id = R.string.about_app_version),
-                    value = stringResource(R.string.about_version_value, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
-                )
-                BaseHorizontalDivider()
-                AboutValue(label = stringResource(id = R.string.about_hiddify_version), value = hiddifyVersion)
-                BaseHorizontalDivider()
-                AboutValue(label = stringResource(id = R.string.about_singbox_version), value = singBoxVersion)
+            item(key = "versions") {
+                Column(modifier = Modifier.padding(bottom = 12.dp)) {
+                    ItemsGroup(title = stringResource(id = R.string.about_app)) {
+                        AboutValue(
+                            label = stringResource(id = R.string.about_app_version),
+                            value = stringResource(R.string.about_version_value, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
+                        )
+                        BaseHorizontalDivider()
+                        AboutValue(
+                            label = stringResource(id = R.string.about_hiddify_version),
+                            value = hiddifyVersion,
+                        )
+                        BaseHorizontalDivider()
+                        AboutValue(
+                            label = stringResource(id = R.string.about_singbox_version),
+                            value = singBoxVersion,
+                        )
+                    }
+                }
             }
-            ItemsGroup(title = stringResource(id = R.string.about_links)) {
-                SettingsLink(label = stringResource(id = R.string.about_source), onClick = { onOpenLink(PROJECT_URL) })
-                BaseHorizontalDivider()
-                SettingsLink(label = stringResource(id = R.string.about_license), onClick = { onOpenLink("$PROJECT_URL/blob/HEAD/LICENSE.md") })
-                BaseHorizontalDivider()
-                SettingsLink(label = stringResource(id = R.string.about_libraries), onClick = { onOpenLink("$PROJECT_URL#third-parties-and-components") })
-                BaseHorizontalDivider()
-                SettingsLink(label = stringResource(id = R.string.about_support), onClick = { onOpenLink("$PROJECT_URL/issues") })
+            item(key = "links") {
+                Column(modifier = Modifier.padding(bottom = 12.dp)) {
+                    ItemsGroup(title = stringResource(id = R.string.about_links)) {
+                        SettingsLink(
+                            label = stringResource(id = R.string.about_source),
+                            onClick = { onOpenLink(PROJECT_URL) },
+                        )
+                        BaseHorizontalDivider()
+                        SettingsLink(
+                            label = stringResource(id = R.string.about_license),
+                            onClick = { onOpenLink("$PROJECT_URL/blob/HEAD/LICENSE.md") },
+                        )
+                        BaseHorizontalDivider()
+                        SettingsLink(
+                            label = stringResource(id = R.string.about_libraries),
+                            onClick = { onOpenLink("$PROJECT_URL#third-parties-and-components") },
+                        )
+                        BaseHorizontalDivider()
+                        SettingsLink(
+                            label = stringResource(id = R.string.about_support),
+                            onClick = { onOpenLink("$PROJECT_URL/issues") },
+                        )
+                    }
+                }
             }
-            ItemsGroup(title = stringResource(id = R.string.about_device)) {
-                AboutValue(label = stringResource(id = R.string.about_android_version), value = Build.VERSION.RELEASE)
-                BaseHorizontalDivider()
-                AboutValue(label = stringResource(id = R.string.about_device_model), value = Build.MODEL)
-                BaseHorizontalDivider()
-                Text(
-                    text = stringResource(id = if (hwids.isEmpty()) R.string.about_hwid_empty else R.string.about_hwid_description),
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                    style = VpnTheme.typography.caption,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                hwids.forEach { hwid ->
+            item(key = "device") {
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    Text(
+                        text = stringResource(id = R.string.about_device),
+                        style = VpnTheme.typography.itemTitle,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 6.dp),
+                    )
+                    Column(
+                        modifier = Modifier.fillMaxWidth().listPanel(
+                            color = MaterialTheme.colorScheme.listPanelColor,
+                            shape = RoundedCornerShape(
+                                topStart = 16.dp,
+                                topEnd = 16.dp,
+                                bottomStart = if (hwids.isEmpty()) 16.dp else 0.dp,
+                                bottomEnd = if (hwids.isEmpty()) 16.dp else 0.dp,
+                            ),
+                        ),
+                    ) {
+                        AboutValue(
+                            label = stringResource(id = R.string.about_android_version),
+                            value = Build.VERSION.RELEASE,
+                        )
+                        BaseHorizontalDivider()
+                        AboutValue(
+                            label = stringResource(id = R.string.about_device_model),
+                            value = Build.MODEL,
+                        )
+                        BaseHorizontalDivider()
+                        Text(
+                            text = stringResource(id = if (hwids.isEmpty()) R.string.about_hwid_empty else R.string.about_hwid_description),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                            style = VpnTheme.typography.caption,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            itemsIndexed(
+                items = hwids,
+                key = { _, hwid -> hwid.value },
+            ) { index, hwid ->
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).listPanel(
+                        color = MaterialTheme.colorScheme.listPanelColor,
+                        shape = RoundedCornerShape(
+                            topStart = 0.dp,
+                            topEnd = 0.dp,
+                            bottomStart = if (index == hwids.lastIndex) 16.dp else 0.dp,
+                            bottomEnd = if (index == hwids.lastIndex) 16.dp else 0.dp,
+                        ),
+                    ),
+                ) {
                     BaseHorizontalDivider()
                     Row(
                         modifier = Modifier.fillMaxWidth()
@@ -125,7 +200,7 @@ private fun AboutContent(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(text = hwid.server, style = MaterialTheme.typography.bodyLarge)
+                            ListItemTitle(text = hwid.server, style = MaterialTheme.typography.bodyLarge)
                             Text(text = hwid.value, style = VpnTheme.typography.caption)
                         }
                         Icon(
@@ -150,7 +225,11 @@ private fun AboutValue(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        ListItemTitle(
+            text = label,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyLarge,
+        )
         Text(text = value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

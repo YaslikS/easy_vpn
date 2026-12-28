@@ -7,7 +7,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -33,7 +32,6 @@ import com.yasliks.easy_hiddify_vpn.uikit.theme.VpnTheme
 fun VpnButton(
     isConnected: Boolean,
     isTransitioning: Boolean,
-    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val iconColor = if (isConnected) VpnTheme.colors.connectedSurface else MaterialTheme.colorScheme.onSurfaceVariant
@@ -96,11 +94,7 @@ fun VpnButton(
             modifier = Modifier
                 .size(84.dp)
                 .clip(CircleShape)
-                .background(animatedColor)
-                .clickable(
-                    enabled = !isTransitioning,
-                    onClick = onClick,
-                ),
+                .background(animatedColor),
         ) {
             if (isTransitioning) {
                 CircularProgressIndicator(

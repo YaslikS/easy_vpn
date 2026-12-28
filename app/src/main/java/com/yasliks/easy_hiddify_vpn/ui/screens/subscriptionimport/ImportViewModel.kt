@@ -3,6 +3,10 @@ package com.yasliks.easy_hiddify_vpn.ui.screens.subscriptionimport
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yasliks.business.subscriptions.SubscriptionImport
+import com.yasliks.business.servers.LatencyProbe
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.yasliks.business.subscriptions.domain.ImportKind
 import com.yasliks.business.subscriptions.domain.ImportRequest
 import com.yasliks.easy_hiddify_vpn.ui.screens.subscriptionimport.model.ImportError
@@ -30,6 +34,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 internal class ImportViewModel @Inject constructor(
     private val subscriptionImport: SubscriptionImport,
+    private val probe: LatencyProbe,
 ) : ViewModel() {
     private val _state = MutableStateFlow<ImportState?>(null)
     private val _deleteFailures = Channel<Unit>(capacity = Channel.CONFLATED)
@@ -65,7 +70,28 @@ internal class ImportViewModel @Inject constructor(
             ImportEvent.Preview -> preview()
             ImportEvent.CancelPreview -> cancelPreview()
             ImportEvent.Save -> save()
+            ImportEvent.Ping -> ping()
+            is ImportEvent.SaveWorkingOnly -> _state.value?.let {
+                if (!it.busy && it.latency != null) {
+                    _state.value = it.copy(saveWorkingOnly = event.enabled)
+                }
+            }
         }
+    }
+
+    internal fun openPreview(
+        url: String,
+        preview: com.yasliks.business.subscriptions.domain.ImportPreview,
+    ): Boolean {
+        if (_state.value != null) return false
+        _state.value = ImportState(
+            request = ImportRequest(
+                input = url,
+                kind = ImportKind.SUBSCRIPTION,
+            ),
+            preview = preview,
+        )
+        return true
     }
 
     private fun open(request: ImportRequest) {
@@ -92,12 +118,44 @@ internal class ImportViewModel @Inject constructor(
         _state.value = current.copy(
             busy = false,
             canCancel = false,
+            isPinging = false,
         )
     }
 
-    private fun save() = perform { current ->
-        subscriptionImport.save(preview = requireNotNull(value = current.preview))
-        null
+    private fun ping() {
+        val preview = _state.value?.preview ?: return
+        if (preview.subscription == null) return
+        perform(canCancel = true, pinging = true) { draft ->
+            var results = persistentMapOf<String, Long>()
+            val (json, links) = preview.servers.map { it.config }
+                .partition { it.trimStart().startsWith(char = '{') }
+            for (batch in links.chunked(size = probe.maxBatchSize) + json.map { listOf(it) }) {
+                probe.measureBatch(configs = batch) { index, pingMs ->
+                    withContext(context = Dispatchers.Main.immediate) {
+                        ensureActive()
+                        results = results.putting(key = batch[index], value = pingMs)
+                        _state.value = _state.value?.copy(latency = results)
+                    }
+                }
+            }
+            draft.copy(latency = results)
+        }
+    }
+
+    private fun save() {
+        if (_state.value?.let { it.saveWorkingOnly && it.workingCount == 0 } == true) return
+        perform { current ->
+            val preview = requireNotNull(value = current.preview)
+            subscriptionImport.save(
+                preview = preview,
+                selectedConfigs = if (current.saveWorkingOnly) {
+                    current.latency.orEmpty().keys.filter { current.isWorking(config = it) }.toSet()
+                } else {
+                    null
+                },
+            )
+            null
+        }
     }
 
     private fun refreshSubscription(url: String) {
@@ -125,14 +183,20 @@ internal class ImportViewModel @Inject constructor(
 
     private fun perform(
         canCancel: Boolean = false,
+        pinging: Boolean = false,
         action: suspend (ImportState) -> ImportState?,
     ) {
         val current = _state.value ?: return
         if (current.busy) return
-        val draft = current.copy(error = ImportError.NONE)
+        val draft = current.copy(
+            error = ImportError.NONE,
+            saveWorkingOnly = !pinging && current.saveWorkingOnly,
+        )
         _state.value = draft.copy(
             busy = true,
             canCancel = canCancel,
+            isPinging = pinging,
+            latency = if (pinging) null else draft.latency,
         )
         operation = viewModelScope.launch(start = CoroutineStart.LAZY) {
             try {
@@ -143,10 +207,16 @@ internal class ImportViewModel @Inject constructor(
                 throw cancelled
             } catch (_: SocketTimeoutException) {
                 ensureActive()
-                _state.value = draft.copy(error = ImportError.TIMEOUT)
+                _state.value = draft.copy(
+                    error = ImportError.TIMEOUT,
+                    latency = if (pinging) _state.value?.latency else draft.latency,
+                )
             } catch (_: Exception) {
                 ensureActive()
-                _state.value = draft.copy(error = ImportError.FAILED)
+                _state.value = draft.copy(
+                    error = ImportError.FAILED,
+                    latency = if (pinging) _state.value?.latency else draft.latency,
+                )
             } finally {
                 if (operation == coroutineContext.job) operation = null
             }

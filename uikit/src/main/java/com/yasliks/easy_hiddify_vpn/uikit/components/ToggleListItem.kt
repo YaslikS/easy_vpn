@@ -44,12 +44,7 @@ fun ToggleListItem(
         },
     ) {
         Column {
-            Text(
-                text = title,
-                style = VpnTheme.typography.sectionTitle,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            ListItemTitle(text = title)
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = subtitle,

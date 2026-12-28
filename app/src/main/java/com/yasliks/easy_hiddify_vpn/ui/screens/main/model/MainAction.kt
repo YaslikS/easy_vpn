@@ -9,6 +9,7 @@ internal sealed interface MainAction {
     ) : MainAction
     data class Copy(val server: SavedServer) : MainAction
     data class RefreshSubscription(val url: String) : MainAction
+    data class OpenSubscription(val url: String) : MainAction
     data class DeleteSubscription(val url: String) : MainAction
     data object OpenImport : MainAction
     data object ShowEmptyServers : MainAction

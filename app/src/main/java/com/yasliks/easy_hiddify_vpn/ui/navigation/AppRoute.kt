@@ -38,4 +38,10 @@ internal sealed interface AppRoute {
 
     @Serializable
     data object About : AppRoute
+
+    @Serializable
+    data class SubscriptionSettings(val url: String) : AppRoute
+
+    @Serializable
+    data object ManualServerSettings : AppRoute
 }

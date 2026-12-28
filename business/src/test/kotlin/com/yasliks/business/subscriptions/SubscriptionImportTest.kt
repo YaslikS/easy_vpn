@@ -28,7 +28,7 @@ class SubscriptionImportTest {
         val downloadStarted = CompletableDeferred<Unit>()
         val importer = SubscriptionImport(
             repository = repository,
-            download = {
+            download = { _, _ ->
                 downloadStarted.complete(Unit)
                 awaitCancellation()
             },
@@ -48,7 +48,7 @@ class SubscriptionImportTest {
         val repository = RecordingRepository()
         val importer = SubscriptionImport(
             repository = repository,
-            download = { source ->
+            download = { source, _ ->
                 SubscriptionContent(
                     text = "vless://id@vpn.example:443#First",
                     subscription = Subscription(url = source.toString()),
@@ -65,9 +65,46 @@ class SubscriptionImportTest {
     }
 
     private class RecordingRepository : SubscriptionRepository {
+        override suspend fun setRoutingProfile(url: String, profile: String) = Unit
+        override suspend fun setWifiDelay(url: String, minutes: Int) = Unit
+        override suspend fun setWifiSwitch(
+            url: String,
+            mode: com.yasliks.business.subscriptions.domain.SubscriptionWifiSwitch,
+        ) = Unit
+        override suspend fun updateOpeningBehavior(
+            url: String,
+            ping: Boolean?,
+            connect: com.yasliks.business.subscriptions.domain.SubscriptionAutoConnect?,
+            collapse: Boolean?,
+        ) = Unit
+        override suspend fun setHideServerSettings(url: String, enabled: Boolean) = Unit
+        override suspend fun setNotifyOnRefresh(url: String, enabled: Boolean) = Unit
+        override suspend fun setAutoRefreshHours(url: String, hours: Int) = Unit
+        override suspend fun storePendingPreview(url: String, preview: ImportPreview) = Unit
+        override suspend fun getPendingPreview(url: String): ImportPreview? = null
+        override suspend fun clearPendingPreview(url: String) = Unit
+        override suspend fun setRequestOptions(
+            url: String,
+            options: com.yasliks.business.subscriptions.domain.SubscriptionRequestOptions,
+        ) = Unit
+        override suspend fun setRefreshOnOpen(
+            url: String,
+            enabled: Boolean,
+        ) = Unit
+        override suspend fun setSort(
+            url: String,
+            sort: com.yasliks.business.subscriptions.domain.SubscriptionSort,
+        ) = Unit
+        override suspend fun rename(
+            url: String,
+            title: String?,
+        ) = Unit
         val saves = mutableListOf<ImportPreview>()
         override fun observeSubscriptions() = flowOf(persistentListOf<Subscription>())
-        override suspend fun save(preview: ImportPreview) {
+        override suspend fun save(
+            preview: ImportPreview,
+            selectedConfigs: Set<String>?,
+        ) {
             saves.add(preview)
         }
         override suspend fun delete(url: String) = error("Unexpected subscription deletion")

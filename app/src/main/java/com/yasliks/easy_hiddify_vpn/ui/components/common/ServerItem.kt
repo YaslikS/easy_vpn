@@ -1,5 +1,10 @@
 package com.yasliks.easy_hiddify_vpn.ui.components.common
 
+import com.yasliks.easy_hiddify_vpn.uikit.components.ListItemTitle
+
+import androidx.compose.runtime.remember
+import com.yasliks.business.servers.declaresInsecureTls
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -53,6 +58,7 @@ internal fun ServerItem(
     isCurrentConnected: Boolean = false,
     isVpnActive: Boolean = false,
     isPinging: Boolean = false,
+    hideSettings: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val textColor by animateColorAsState(
@@ -75,7 +81,7 @@ internal fun ServerItem(
         deleteMessage = stringResource(R.string.delete_server_dialog_desc, server.name),
         modifier = modifier,
         enabled = actions != null,
-        primaryActionEnabled = !isCurrentConnected,
+        primaryActionEnabled = !isCurrentConnected && !hideSettings,
         backgroundColor = when {
             isCurrentConnected -> VpnTheme.colors.onConnectedSurface.copy(alpha = 0.18f)
             isSelected && isVpnActive -> VpnTheme.colors.onConnectedSurface.copy(alpha = 0.1f)
@@ -94,7 +100,7 @@ internal fun ServerItem(
                 )
             },
             trailingSpacing = 4.dp,
-            trailing = if (actions == null) null else {
+            trailing = if (actions == null || hideSettings) null else {
                 {
                     IconButton(
                         onClick = actions.onCopy,
@@ -119,8 +125,15 @@ internal fun ServerItem(
                     color = textColor,
                 )
                 Spacer(modifier = Modifier.height(2.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                if (remember(server.config) { declaresInsecureTls(config = server.config) }) {
                     Text(
+                        text = stringResource(id = R.string.server_insecure_tls_warning),
+                        style = VpnTheme.typography.captionCompact,
+                        color = secondaryTextColor,
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (!hideSettings) Text(
                         text = server.config,
                         style = VpnTheme.typography.captionCompact,
                         color = secondaryTextColor,
@@ -191,12 +204,9 @@ private fun ServerItemTitle(
     color: Color,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
+        ListItemTitle(
             text = name,
-            style = VpnTheme.typography.sectionTitle,
             color = color,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(weight = 1f, fill = false),
         )
         if (isCurrentConnected || isSelected) {

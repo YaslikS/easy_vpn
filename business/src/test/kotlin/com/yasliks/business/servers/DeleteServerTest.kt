@@ -103,6 +103,9 @@ class DeleteServerTest {
         }
 
         override suspend fun toggleGroup(key: String) = error("Unexpected group change")
+
+        override suspend fun updateManualSettings(transform: (ManualServerSettings) -> ManualServerSettings) =
+            error("Unexpected settings change")
         override fun currentStatus() = status.value
         override fun currentTraffic() = traffic.value
         override suspend fun start(

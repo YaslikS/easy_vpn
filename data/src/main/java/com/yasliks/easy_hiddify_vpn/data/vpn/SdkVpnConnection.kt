@@ -109,6 +109,19 @@ internal class SdkVpnConnection @Inject constructor(
     override suspend fun startLastServer(disconnectText: String): StartVpnResult =
         starter.startLastServer(disconnectText = disconnectText)
 
+    override suspend fun switchActiveServer(
+        previousId: Int,
+        server: SavedServer,
+        disconnectText: String,
+    ): StartVpnResult = starter.startServer(
+        config = server.config,
+        serverName = server.name,
+        serverId = server.id,
+        disconnectText = disconnectText,
+        allowSubscriptionAuto = false,
+        replaceActiveId = previousId,
+    )
+
     override suspend fun startAutomatically(disconnectText: String): StartVpnResult? =
         starter.startAutomatically(disconnectText = disconnectText)
 

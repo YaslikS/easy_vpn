@@ -21,6 +21,8 @@ internal data class MainUiState(
     val isPinging: Boolean = false,
     val editor: ServerEditorState? = null,
     val subscriptions: ImmutableList<Subscription> = persistentListOf(),
+    val manualSettings: com.yasliks.business.servers.ManualServerSettings =
+        com.yasliks.business.servers.ManualServerSettings(),
     val traffic: VpnTraffic,
 ) {
     val activeServerId: Int?

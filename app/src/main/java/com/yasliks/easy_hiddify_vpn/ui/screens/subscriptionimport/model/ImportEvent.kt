@@ -12,4 +12,6 @@ internal sealed interface ImportEvent {
     data object Preview : ImportEvent
     data object CancelPreview : ImportEvent
     data object Save : ImportEvent
+    data object Ping : ImportEvent
+    data class SaveWorkingOnly(val enabled: Boolean) : ImportEvent
 }

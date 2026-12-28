@@ -11,6 +11,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -21,11 +22,14 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navigation
+import androidx.navigation.toRoute
+import com.yasliks.easy_hiddify_vpn.ui.screens.subscription.SubscriptionRoute
 import com.yasliks.business.subscriptions.domain.ImportKind
 import com.yasliks.business.subscriptions.domain.ImportRequest
 import com.yasliks.easy_hiddify_vpn.ui.screens.apps.AppsRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.logs.LogRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.main.MainRoute
+import com.yasliks.easy_hiddify_vpn.ui.screens.manualservers.ManualServersRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.about.AboutRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.routing.RoutingRulesRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.InboundRoute
@@ -101,10 +105,34 @@ internal fun AppNavHost(
                 onDeleteSubscription = { url ->
                     importViewModel.onEvent(event = ImportEvent.DeleteFromMain(url = url))
                 },
+                onOpenSubscription = { url ->
+                    navController.navigate(route = AppRoute.SubscriptionSettings(url = url))
+                },
+                onOpenManualSettings = {
+                    navController.navigate(route = AppRoute.ManualServerSettings)
+                },
             )
         }
         composable<AppRoute.Apps> {
             AppsRoute(viewModel = hiltViewModel())
+        }
+        composable<AppRoute.SubscriptionSettings> { entry ->
+            SubscriptionRoute(
+                url = entry.toRoute<AppRoute.SubscriptionSettings>().url,
+                viewModel = hiltViewModel(),
+                onRefresh = { url -> importViewModel.onEvent(event = ImportEvent.Refresh(url = url)) },
+                onPreview = { url, preview ->
+                    importViewModel.openPreview(url = url, preview = preview)
+                },
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable<AppRoute.ManualServerSettings> { entry ->
+            val mainEntry = remember(entry) { navController.getBackStackEntry<AppRoute.Main>() }
+            ManualServersRoute(
+                viewModel = hiltViewModel(viewModelStoreOwner = mainEntry),
+                onBack = { navController.popBackStack() },
+            )
         }
         navigation<AppRoute.SettingsGraph>(startDestination = AppRoute.Settings) {
             composable<AppRoute.Settings> {
@@ -173,10 +201,17 @@ internal fun AppNavHost(
 }
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.opensSettingsDetail(): Boolean =
-    initialState.destination.hasRoute<AppRoute.Settings>() && targetState.destination.isSettingsDetail()
+    (initialState.destination.hasRoute<AppRoute.Settings>() && targetState.destination.isSettingsDetail()) ||
+        (initialState.destination.hasRoute<AppRoute.Main>() &&
+            targetState.destination.isMainDetail())
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.closesSettingsDetail(): Boolean =
-    initialState.destination.isSettingsDetail() && targetState.destination.hasRoute<AppRoute.Settings>()
+    (initialState.destination.isSettingsDetail() && targetState.destination.hasRoute<AppRoute.Settings>()) ||
+        (initialState.destination.isMainDetail() &&
+            targetState.destination.hasRoute<AppRoute.Main>())
+
+internal fun NavDestination.isMainDetail(): Boolean =
+    hasRoute<AppRoute.SubscriptionSettings>() || hasRoute<AppRoute.ManualServerSettings>()
 
 private fun NavDestination.isSettingsDetail(): Boolean =
     hasRoute<AppRoute.Dns>() || hasRoute<AppRoute.Logs>() || hasRoute<AppRoute.RoutingRules>() ||

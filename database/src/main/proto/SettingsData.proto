@@ -13,6 +13,7 @@ message SettingsData {
   bool subscription_round_robin = 7;
   BalancerStrategy balancer_strategy = 8;
   SingBoxTuningData sing_box_tuning = 9;
+  ManualServerSettingsData manual_server_settings = 10;
 
   enum BalancerStrategy {
     ROUND_ROBIN = 0;
@@ -25,6 +26,13 @@ message SettingsData {
     ALL = 1;
     BYPASS_SELECTED = 2;
   }
+}
+
+message ManualServerSettingsData {
+  string sort = 1;
+  bool keep_expanded = 2;
+  bool ping_on_open = 3;
+  string wifi_switch = 4;
 }
 
 message SingBoxTuningData {

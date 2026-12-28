@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
@@ -29,6 +30,7 @@ import com.yasliks.business.settings.DefaultProxyMode
 import com.yasliks.business.settings.TunnelIpMode
 import com.yasliks.easy_hiddify_vpn.R
 import com.yasliks.easy_hiddify_vpn.uikit.theme.VpnTheme
+import com.yasliks.easy_hiddify_vpn.uikit.components.ListItemTitle
 import kotlin.enums.EnumEntries
 
 @Composable
@@ -38,30 +40,48 @@ internal fun <T : Enum<T>> SettingsOptionPicker(
     options: EnumEntries<T>,
     label: (T) -> Int,
     onChange: (T) -> Unit,
+    valueAtEnd: Boolean = false,
+    supportingText: String? = null,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Box {
-        Row(
+        Column(
             modifier = Modifier.fillMaxWidth()
                 .clickable(role = Role.Button, onClick = { expanded = true })
                 .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = VpnTheme.typography.sectionTitle,
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    ListItemTitle(text = title)
+                    if (!valueAtEnd) {
+                        Text(
+                            text = stringResource(id = label(selected)),
+                            style = VpnTheme.typography.caption,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                if (valueAtEnd) {
+                    Text(
+                        text = stringResource(id = label(selected)),
+                        modifier = Modifier.widthIn(max = 144.dp).padding(start = 8.dp),
+                        style = VpnTheme.typography.caption,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Default.ArrowDropDown,
+                    contentDescription = null,
                 )
+            }
+            if (supportingText != null) {
                 Text(
-                    text = stringResource(id = label(selected)),
-                    style = VpnTheme.typography.caption,
+                    text = supportingText,
+                    modifier = Modifier.padding(top = 4.dp),
+                    style = VpnTheme.typography.captionCompact,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Icon(
-                imageVector = Icons.Default.ArrowDropDown,
-                contentDescription = null,
-            )
         }
         DropdownMenu(
             expanded = expanded,

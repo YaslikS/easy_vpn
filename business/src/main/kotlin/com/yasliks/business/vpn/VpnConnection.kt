@@ -17,6 +17,12 @@ interface VpnConnection {
 
     suspend fun startLastServer(disconnectText: String): StartVpnResult
 
+    suspend fun switchActiveServer(
+        previousId: Int,
+        server: SavedServer,
+        disconnectText: String,
+    ): StartVpnResult = StartVpnResult.Busy
+
     suspend fun startManual(
         server: SavedServer,
         disconnectText: String,

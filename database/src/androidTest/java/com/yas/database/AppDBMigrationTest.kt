@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import com.yas.database.data.ServerDTO
+import com.yas.database.data.SubscriptionDTO
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -15,6 +17,128 @@ import org.junit.runner.RunWith
 class AppDBMigrationTest {
 
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Test
+    fun updatingSubscriptionPreservesUserTitleAndSort() = runBlocking {
+        val name = "subscription-update-preserves-settings.db"
+        context.deleteDatabase(name)
+        val db = AppDB.buildDatabase(context = context, name = name)
+        try {
+            val dao = db.serverDao()
+            val url = "https://example.test/subscription"
+            dao.saveImport(
+                items = listOf(ServerDTO(name = "First", config = "first")),
+                subscription = SubscriptionDTO(url = url, title = "Original"),
+            )
+            dao.updateSubscriptionTitle(url = url, title = "Custom")
+            dao.updateSubscriptionSort(url = url, sortOrder = "LATENCY")
+            dao.updateSubscriptionRefreshOnOpen(url = url, enabled = true)
+            dao.updateAutoRefreshHours(url = url, hours = 12)
+            dao.updateHideServerSettings(url = url, enabled = true)
+            dao.updateNotifyOnRefresh(url = url, enabled = true)
+            dao.updateWifiDelay(url = url, minutes = 20)
+            dao.updateRoutingProfile(url = url, profile = "BLOCK example.test")
+            dao.updateOpeningBehavior(
+                url = url,
+                ping = true,
+                connect = "LOWEST_DELAY",
+                collapse = false,
+            )
+            dao.updatePendingPreview(url = url, preview = "pending")
+            dao.saveImport(
+                items = listOf(ServerDTO(name = "Updated", config = "second")),
+                subscription = SubscriptionDTO(url = url, title = "New server title", uploadBytes = 10, downloadBytes = 20),
+            )
+            val result = dao.subscriptions().first().single()
+            assertEquals("Custom", result.customTitle)
+            assertEquals("LATENCY", result.sortOrder)
+            assertEquals(true, result.refreshOnOpen)
+            assertEquals(12, result.autoRefreshHours)
+            assertEquals(true, result.hideServerSettings)
+            assertEquals(true, result.notifyOnRefresh)
+            assertEquals(20, result.wifiDelayMinutes)
+            assertEquals("BLOCK example.test", result.routingProfile)
+            assertEquals(true, result.pingOnOpen)
+            assertEquals("LOWEST_DELAY", result.autoConnect)
+            assertFalse(result.allowCollapse)
+            assertEquals("pending", result.pendingPreview)
+            assertEquals("New server title", result.title)
+            assertEquals(10L, result.uploadBytes)
+            assertEquals(20L, result.downloadBytes)
+            assertEquals("Updated", dao.getBySource(subscriptionUrl = url).single().name)
+        } finally {
+            db.close()
+            context.deleteDatabase(name)
+        }
+    }
+
+    @Test
+    fun savingConfirmedPreviewClearsOnlyMatchingPendingPreview() = runBlocking {
+        val name = "subscription-pending-confirmation.db"
+        context.deleteDatabase(name)
+        val db = AppDB.buildDatabase(context = context, name = name)
+        try {
+            val dao = db.serverDao()
+            val url = "https://example.test/subscription"
+            dao.saveImport(
+                items = listOf(ServerDTO(name = "First", config = "first")),
+                subscription = SubscriptionDTO(url = url),
+            )
+            dao.updatePendingPreview(url = url, preview = "newer")
+            dao.saveImport(
+                items = listOf(ServerDTO(name = "Second", config = "second")),
+                subscription = SubscriptionDTO(url = url, pendingPreview = "older"),
+            )
+            assertEquals("newer", dao.getSubscription(url = url)?.pendingPreview)
+            dao.saveImport(
+                items = listOf(ServerDTO(name = "Third", config = "third")),
+                subscription = SubscriptionDTO(url = url, pendingPreview = "newer"),
+            )
+            assertEquals(null, dao.getSubscription(url = url)?.pendingPreview)
+        } finally {
+            db.close()
+            context.deleteDatabase(name)
+        }
+    }
+
+    @Test
+    fun upgradesIntermediateVersionNineSchemasWithoutLosingData() = runBlocking {
+        for (columns in 0..5) {
+            val name = "intermediate-nine-$columns.db"
+            context.deleteDatabase(name)
+            try {
+                createLegacyDatabase(name = name, version = 7)
+                SQLiteDatabase.openDatabase(context.getDatabasePath(name).path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+                    db.execSQL("DELETE FROM app WHERE id = 2")
+                    db.execSQL("CREATE UNIQUE INDEX index_app_packageName ON app (packageName)")
+                    val definitions = listOf(
+                        "uploadBytes INTEGER",
+                        "downloadBytes INTEGER",
+                        "totalBytes INTEGER",
+                        "customTitle TEXT",
+                        "sortOrder TEXT NOT NULL DEFAULT 'ORIGINAL'",
+                    )
+                    definitions.take(columns).forEach { db.execSQL("ALTER TABLE subscription ADD COLUMN $it") }
+                    if (columns >= 1) db.execSQL("UPDATE subscription SET uploadBytes = 17")
+                    if (columns >= 4) db.execSQL("UPDATE subscription SET customTitle = 'Custom'")
+                    db.version = 9
+                }
+                val db = AppDB.buildDatabase(context = context, name = name)
+                try {
+                    val subscription = db.serverDao().subscriptions().first().single()
+                    assertEquals("Test subscription", subscription.title)
+                    assertEquals(if (columns >= 1) 17L else null, subscription.uploadBytes)
+                    assertEquals(if (columns >= 4) "Custom" else null, subscription.customTitle)
+                    assertEquals("ORIGINAL", subscription.sortOrder)
+                    assertEquals("test-config", db.serverDao().getAll().single().config)
+                } finally {
+                    db.close()
+                }
+            } finally {
+                context.deleteDatabase(name)
+            }
+        }
+    }
 
     @Test
     fun upgradesEveryReleasedSchemaAndPreservesSavedData() = runBlocking {

@@ -9,7 +9,10 @@ import com.yasliks.business.servers.ServerPreferences
 import com.yasliks.business.servers.ServerRepository
 import com.yasliks.business.servers.resolveSelectedServerId
 import com.yasliks.business.subscriptions.SubscriptionImport
+import com.yasliks.business.subscriptions.domain.SubscriptionAutoConnect
+import com.yasliks.business.servers.declaresInsecureTls
 import com.yasliks.business.vpn.StartVpnResult
+import com.yasliks.business.vpn.StartSubscriptionServer
 import com.yasliks.business.vpn.VpnConnection
 import com.yasliks.business.vpn.VpnStatus
 import com.yasliks.easy_hiddify_vpn.ui.screens.main.model.MainAction
@@ -28,6 +31,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -41,7 +45,8 @@ class ServerViewModel @Inject constructor(
     private val vpn: VpnConnection,
     private val deleteSavedServer: DeleteServer,
     private val measureLatency: MeasureServerLatency,
-    subscriptionImport: SubscriptionImport,
+    private val startSubscriptionServer: StartSubscriptionServer,
+    private val subscriptionImport: SubscriptionImport,
 ) : ViewModel() {
 
     private val startFeedback = Channel<StartVpnResult>(capacity = Channel.BUFFERED)
@@ -59,7 +64,7 @@ class ServerViewModel @Inject constructor(
         viewModelScope.launch {
             val server = serverRepo.getServer(id = serverId) ?: return@launch
             val result = if (manual) {
-                vpn.startManual(
+                startSubscriptionServer(
                     server = server,
                     disconnectText = disconnectText,
                 )
@@ -90,6 +95,7 @@ class ServerViewModel @Inject constructor(
             servers = servers,
             selectedServerId = servers.resolveSelectedServerId(preferredId = selection.lastServerId),
             collapsedGroups = selection.collapsedGroups,
+            manualSettings = selection.manualSettings,
             pingingServerIds = pingingIds,
             isPinging = pinging,
             editor = draft,
@@ -121,6 +127,9 @@ class ServerViewModel @Inject constructor(
                 return toggleVpn()
             }
             MainEvent.ToggleLatencyTest -> pingAllServers()
+            MainEvent.PingManualServers -> {
+                if (!vpn.currentStatus().phase.isTransitioning) pingServers(manualOnly = true)
+            }
             MainEvent.Import -> return MainAction.OpenImport
             MainEvent.CloseEditor -> closeEditor()
             MainEvent.SaveEditor -> saveEditor()
@@ -138,6 +147,7 @@ class ServerViewModel @Inject constructor(
             is MainEvent.Delete -> deleteServer(server = event.server)
             is MainEvent.ToggleGroup -> toggleServerGroup(key = event.key)
             is MainEvent.RefreshSubscription -> return MainAction.RefreshSubscription(url = event.url)
+            is MainEvent.OpenSubscription -> return MainAction.OpenSubscription(url = event.url)
             is MainEvent.DeleteSubscription -> return MainAction.DeleteSubscription(url = event.url)
             is MainEvent.EditorName -> changeEditorName(name = event.value)
             is MainEvent.EditorConfig -> changeEditorConfig(config = event.value)
@@ -230,6 +240,82 @@ class ServerViewModel @Inject constructor(
     }
 
     private var autoSelecting = false
+    private var openingBehaviorStarted = false
+
+    fun updateManualSettings(
+        transform: (com.yasliks.business.servers.ManualServerSettings) -> com.yasliks.business.servers.ManualServerSettings,
+    ) {
+        viewModelScope.launch { preferences.updateManualSettings(transform = transform) }
+    }
+
+    fun deleteUnresponsiveManualServers(candidates: List<SavedServer>) {
+        viewModelScope.launch {
+            for (candidate in candidates) {
+                val current = serverRepo.getServer(id = candidate.id) ?: continue
+                if (current.subscriptionUrlNotNull.isEmpty() && current.config == candidate.config &&
+                    com.yasliks.business.servers.LatencyStatus.isUnresponsive(pingMs = current.pingMs)
+                ) {
+                    deleteSavedServer(
+                        server = current,
+                        selectedServerId = preferences.selection.first().lastServerId,
+                    )
+                }
+            }
+        }
+    }
+
+    fun applySubscriptionOpeningBehavior() {
+        if (openingBehaviorStarted || pingJob?.isActive == true) return
+        openingBehaviorStarted = true
+        pingJob = viewModelScope.launch {
+            val subscriptions = subscriptionImport.subscriptions.first()
+            val saved = serverRepo.getAll()
+            val selection = preferences.selection.first()
+            val selected = selection.lastServerId
+            val eligible = subscriptions.filter { it.autoConnect != SubscriptionAutoConnect.DISABLED }
+            val target = eligible.firstOrNull { entry ->
+                saved.any { it.id == selected && it.subscriptionUrl == entry.url }
+            } ?: eligible.firstOrNull { entry -> saved.any { it.subscriptionUrl == entry.url } }
+            isPinging.value = true
+            try {
+                if (selection.manualSettings.pingOnOpen) {
+                    measureLatency.measureManualServers { pending -> pingingServerIds.value = pending }
+                }
+                var fastest: SavedServer? = null
+                for (entry in subscriptions) {
+                    if (entry.pingOnOpen || (entry.url == target?.url &&
+                            entry.autoConnect == SubscriptionAutoConnect.LOWEST_DELAY)
+                    ) {
+                        val measured = measureLatency.fastestInSubscription(subscriptionUrl = entry.url) { pending ->
+                            pingingServerIds.value = pending
+                        }
+                        if (entry.url == target?.url) fastest = measured
+                    }
+                }
+                if (target == null || vpn.currentStatus().connected || vpn.currentStatus().phase.isTransitioning ||
+                    preferences.selection.first().lastServerId != selected
+                ) return@launch
+                val candidates = serverRepo.getAll().filter {
+                    it.subscriptionUrl == target.url && !declaresInsecureTls(config = it.config)
+                }
+                val server = when (target.autoConnect) {
+                    SubscriptionAutoConnect.DISABLED -> null
+                    SubscriptionAutoConnect.LAST_USED -> candidates.firstOrNull { it.id == selected }
+                        ?: candidates.minByOrNull { it.id }
+                    SubscriptionAutoConnect.LOWEST_DELAY -> candidates.firstOrNull { it.id == fastest?.id }
+                        ?: candidates.filter { it.pingMs > 0 }.minByOrNull { it.pingMs }
+                    SubscriptionAutoConnect.RANDOM -> candidates.randomOrNull()
+                }
+                if (server == null) {
+                    autoConnectFeedback.send(MainAction.ShowNoResponsiveServers)
+                } else {
+                    requestConnection(serverId = server.id, manual = true)?.let { autoConnectFeedback.send(it) }
+                }
+            } finally {
+                isPinging.value = false
+            }
+        }
+    }
 
     private fun connectFastest(subscriptionUrl: String) {
         if (pingJob?.isCompleted == false || vpn.currentStatus().phase.isTransitioning) return
@@ -261,10 +347,19 @@ class ServerViewModel @Inject constructor(
             it.cancel()
             return
         }
+        pingServers(manualOnly = false)
+    }
+
+    private fun pingServers(manualOnly: Boolean) {
+        if (pingJob?.isCompleted == false) return
         pingJob = viewModelScope.launch {
             isPinging.value = true
             try {
-                measureLatency { pending -> pingingServerIds.value = pending }
+                if (manualOnly) {
+                    measureLatency.measureManualServers { pending -> pingingServerIds.value = pending }
+                } else {
+                    measureLatency { pending -> pingingServerIds.value = pending }
+                }
             } finally {
                 isPinging.value = false
             }

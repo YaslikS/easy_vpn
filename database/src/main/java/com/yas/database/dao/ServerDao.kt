@@ -77,9 +77,27 @@ interface ServerDao {
         require(items.isNotEmpty())
         val subscriptionUrl = subscription?.url
         if (subscription != null) {
+            val saved = getSubscription(url = subscription.url)
             insertSubscription(
                 subscription = subscription.copy(
                     title = subscription.title ?: getSubscriptionTitle(url = subscription.url),
+                    customTitle = getSubscriptionCustomTitle(url = subscription.url),
+                    sortOrder = getSubscriptionSort(url = subscription.url) ?: "ORIGINAL",
+                    refreshOnOpen = getSubscriptionRefreshOnOpen(url = subscription.url) ?: false,
+                    sendDeviceInfo = saved?.sendDeviceInfo ?: true,
+                    requestTimeoutSeconds = saved?.requestTimeoutSeconds ?: 10,
+                    requestUserAgent = saved?.requestUserAgent,
+                    sendHwidCookie = saved?.sendHwidCookie ?: false,
+                    autoRefreshHours = saved?.autoRefreshHours ?: 0,
+                    pendingPreview = saved?.pendingPreview?.takeUnless { it == subscription.pendingPreview },
+                    hideServerSettings = saved?.hideServerSettings ?: false,
+                    notifyOnRefresh = saved?.notifyOnRefresh ?: false,
+                    pingOnOpen = saved?.pingOnOpen ?: false,
+                    autoConnect = saved?.autoConnect ?: "DISABLED",
+                    allowCollapse = saved?.allowCollapse ?: true,
+                    wifiSwitch = saved?.wifiSwitch ?: "DISABLED",
+                    wifiDelayMinutes = saved?.wifiDelayMinutes ?: 1,
+                    routingProfile = saved?.routingProfile.orEmpty(),
                 ),
             )
         }
@@ -104,8 +122,101 @@ interface ServerDao {
         }
     }
 
+    @Query("SELECT * FROM subscription WHERE url = :url")
+    suspend fun getSubscription(url: String): SubscriptionDTO?
+
+    @Query("UPDATE subscription SET routingProfile = :profile WHERE url = :url")
+    suspend fun updateRoutingProfile(
+        url: String,
+        profile: String,
+    )
+
+    @Query("UPDATE subscription SET wifiDelayMinutes = :minutes WHERE url = :url")
+    suspend fun updateWifiDelay(
+        url: String,
+        minutes: Int,
+    )
+
+    @Query("UPDATE subscription SET wifiSwitch = :mode WHERE url = :url")
+    suspend fun updateWifiSwitch(
+        url: String,
+        mode: String,
+    )
+
+    @Query("""
+        UPDATE subscription SET pingOnOpen = COALESCE(:ping, pingOnOpen),
+        autoConnect = COALESCE(:connect, autoConnect), allowCollapse = COALESCE(:collapse, allowCollapse)
+        WHERE url = :url
+    """)
+    suspend fun updateOpeningBehavior(
+        url: String,
+        ping: Boolean?,
+        connect: String?,
+        collapse: Boolean?,
+    )
+
+    @Query("UPDATE subscription SET hideServerSettings = :enabled WHERE url = :url")
+    suspend fun updateHideServerSettings(
+        url: String,
+        enabled: Boolean,
+    )
+
+    @Query("UPDATE subscription SET notifyOnRefresh = :enabled WHERE url = :url")
+    suspend fun updateNotifyOnRefresh(
+        url: String,
+        enabled: Boolean,
+    )
+
+    @Query("UPDATE subscription SET autoRefreshHours = :hours WHERE url = :url")
+    suspend fun updateAutoRefreshHours(
+        url: String,
+        hours: Int,
+    )
+
+    @Query("UPDATE subscription SET pendingPreview = :preview WHERE url = :url")
+    suspend fun updatePendingPreview(
+        url: String,
+        preview: String?,
+    )
+
+    @Query("UPDATE subscription SET sendDeviceInfo = :sendDeviceInfo, sendHwidCookie = :sendHwidCookie, requestTimeoutSeconds = :timeout, requestUserAgent = :userAgent WHERE url = :url")
+    suspend fun updateSubscriptionRequestOptions(
+        url: String,
+        sendDeviceInfo: Boolean,
+        sendHwidCookie: Boolean,
+        timeout: Int,
+        userAgent: String?,
+    )
+
     @Query("SELECT title FROM subscription WHERE url = :url")
     suspend fun getSubscriptionTitle(url: String): String?
+
+    @Query("SELECT customTitle FROM subscription WHERE url = :url")
+    suspend fun getSubscriptionCustomTitle(url: String): String?
+
+    @Query("SELECT sortOrder FROM subscription WHERE url = :url")
+    suspend fun getSubscriptionSort(url: String): String?
+
+    @Query("SELECT refreshOnOpen FROM subscription WHERE url = :url")
+    suspend fun getSubscriptionRefreshOnOpen(url: String): Boolean?
+
+    @Query("UPDATE subscription SET refreshOnOpen = :enabled WHERE url = :url")
+    suspend fun updateSubscriptionRefreshOnOpen(
+        url: String,
+        enabled: Boolean,
+    )
+
+    @Query("UPDATE subscription SET sortOrder = :sortOrder WHERE url = :url")
+    suspend fun updateSubscriptionSort(
+        url: String,
+        sortOrder: String,
+    )
+
+    @Query("UPDATE subscription SET customTitle = :title WHERE url = :url")
+    suspend fun updateSubscriptionTitle(
+        url: String,
+        title: String?,
+    )
 
     @Query("DELETE FROM server WHERE subscriptionUrl = :url")
     suspend fun deleteSubscriptionServers(url: String)

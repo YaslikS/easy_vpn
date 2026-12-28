@@ -1,5 +1,7 @@
 package com.yasliks.easy_hiddify_vpn.ui
 
+import com.yasliks.easy_hiddify_vpn.ui.navigation.isMainDetail
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
@@ -62,7 +64,9 @@ internal fun AppContent(
             activeTab = activeTab,
             isConnected = state.isConnected,
             onNavigate = { tab ->
-                if (tab != activeTab) {
+                if (tab == AppRoute.Main && destination?.isMainDetail() == true) {
+                    navController.popBackStack<AppRoute.Main>(inclusive = false)
+                } else if (tab != activeTab) {
                     navController.navigate(route = tab) {
                         popUpTo(id = navController.graph.findStartDestination().id) {
                             saveState = true

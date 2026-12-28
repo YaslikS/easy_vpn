@@ -1,5 +1,14 @@
 package com.yasliks.easy_hiddify_vpn.ui.screens.subscriptionimport
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+
+import android.content.res.Configuration
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,14 +29,23 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Switch
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -35,8 +53,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.yasliks.easy_hiddify_vpn.R
 import com.yasliks.business.servers.SavedServer
-import com.yasliks.business.subscriptions.domain.SubscriptionTitle
-import com.yasliks.easy_hiddify_vpn.uikit.components.DeleteConfirmationDialog
+import com.yasliks.business.servers.LatencyStatus
 import com.yasliks.easy_hiddify_vpn.ui.components.common.ServerItem
 import com.yasliks.easy_hiddify_vpn.uikit.components.dividedItems
 import com.yasliks.easy_hiddify_vpn.uikit.components.listPanel
@@ -79,26 +96,98 @@ private fun ImportSheet(
 ) {
     if (state.draft == null) return
     val currentState by rememberUpdatedState(newValue = state)
-    val focusManager = LocalFocusManager.current
-    var pendingDeletion by rememberSaveable { mutableStateOf<String?>(null) }
-    val now by rememberSubscriptionTime()
+    val inlineWorkingSwitch = LocalConfiguration.current.smallestScreenWidthDp >= 600
+    val splitPreview = LocalConfiguration.current.let { configuration ->
+        state.draft.preview != null &&
+            configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
+            configuration.smallestScreenWidthDp in 1 until 600
+    }
 
     ModalBottomSheet(
         onDismissRequest = { onEvent(ImportEvent.Close) },
-        sheetGesturesEnabled = state.draft.preview == null && state.subscriptions.isEmpty() && !state.draft.busy,
+        sheetGesturesEnabled = state.draft.preview == null && !state.draft.busy,
         sheetState = rememberModalBottomSheetState(
             skipPartiallyExpanded = true,
             confirmValueChange = { currentState.draft?.busy != true || it != SheetValue.Hidden },
         ),
     ) {
-        Column(
-            modifier = Modifier.fillMaxHeight(0.9f).imePadding().padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+        Row(
+            modifier = Modifier.fillMaxHeight(0.9f).fillMaxWidth().imePadding()
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = stringResource(id = R.string.import_servers),
-                style = VpnTheme.typography.screenTitle,
+            ImportControls(
+                state = state,
+                splitPreview = splitPreview,
+                inlineWorkingSwitch = inlineWorkingSwitch,
+                onEvent = onEvent,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
+            if (splitPreview) {
+                ImportPreviewList(
+                    state = state,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ImportControls(
+    state: ImportUiState,
+    splitPreview: Boolean,
+    inlineWorkingSwitch: Boolean,
+    onEvent: (ImportEvent) -> Unit,
+    modifier: Modifier,
+) {
+    if (state.draft == null) return
+    val now by rememberSubscriptionTime()
+    val focusManager = LocalFocusManager.current
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+            Column(
+                modifier = if (splitPreview) {
+                    Modifier.weight(1f).verticalScroll(rememberScrollState())
+                } else {
+                    Modifier
+                },
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(id = R.string.import_servers),
+                    modifier = Modifier.weight(1f),
+                    style = VpnTheme.typography.screenTitle,
+                )
+                if (state.draft.preview?.subscription != null) {
+                    IconButton(
+                        onClick = {
+                            onEvent(if (state.draft.isPinging) ImportEvent.CancelPreview else ImportEvent.Ping)
+                        },
+                        enabled = !state.draft.busy || state.draft.isPinging,
+                        shape = CircleShape,
+                    ) {
+                        if (state.draft.isPinging) {
+                            val cancelLabel = stringResource(id = R.string.import_cancel_ping)
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp).semantics { contentDescription = cancelLabel },
+                                strokeWidth = 2.dp,
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Speed,
+                                contentDescription = stringResource(id = R.string.import_ping_servers),
+                            )
+                        }
+                    }
+                }
+            }
             if (state.draft.preview == null) {
                 OutlinedTextField(
                     value = state.draft.request.input,
@@ -117,63 +206,23 @@ private fun ImportSheet(
                     )
                 }
             }
-            LazyColumn(
-                modifier = Modifier.weight(1f).fillMaxWidth()
-                    .listPanel(color = MaterialTheme.colorScheme.listPanelColor),
-            ) {
-                if (state.draft.preview != null) {
-                    dividedItems(
-                        items = state.draft.preview.servers,
-                        key = { it.config },
-                    ) { server ->
-                        ServerItem(
-                            server = SavedServer(
-                                name = server.name,
-                                config = server.config,
-                            ),
-                        )
-                    }
-                } else if (state.subscriptions.isNotEmpty()) {
-                    item {
-                        Text(
-                            text = stringResource(id = R.string.import_subscriptions),
-                            modifier = Modifier.padding(all = 12.dp),
-                            style = VpnTheme.typography.sectionTitle,
-                        )
-                    }
-                    dividedItems(
-                        items = state.subscriptions,
-                        key = { it.url },
-                    ) { subscription ->
-                        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-                            Text(
-                                text = subscription.titleNotNull.takeIf { it.isNotEmpty() }
-                                    ?: SubscriptionTitle.fromUrl(url = subscription.url)
-                                    ?: stringResource(id = R.string.servers_subscription),
-                                maxLines = 2,
-                            )
-                            SubscriptionExpiry(
-                                expiresAt = subscription.expiresAtNotNull,
-                                now = now,
-                            )
-                            Row {
-                                TextButton(
-                                    onClick = {
-                                        focusManager.clearFocus()
-                                        onEvent(ImportEvent.Refresh(url = subscription.url))
-                                    },
-                                    enabled = !state.draft.busy,
-                                ) { Text(text = stringResource(id = R.string.import_refresh)) }
-                                TextButton(
-                                    onClick = { pendingDeletion = subscription.url },
-                                    enabled = !state.draft.busy,
-                                ) { Text(text = stringResource(id = R.string.delete)) }
-                            }
-                        }
-                    }
-                }
             }
-            if (state.draft.busy) Text(text = stringResource(id = R.string.import_working))
+            if (state.draft.preview == null) {
+                Spacer(modifier = Modifier.weight(1f))
+            } else if (!splitPreview) {
+                ImportPreviewList(state = state, modifier = Modifier.weight(1f))
+            }
+            if (state.draft.isPinging) {
+                Text(
+                    text = stringResource(
+                        R.string.import_pinging_progress,
+                        state.draft.latency?.size ?: 0,
+                        state.draft.preview?.servers?.size ?: 0,
+                    ),
+                )
+            } else if (state.draft.busy) {
+                Text(text = stringResource(id = R.string.import_working))
+            }
             if (state.draft.error != ImportError.NONE) {
                 Text(
                     text = stringResource(
@@ -182,11 +231,22 @@ private fun ImportSheet(
                     color = MaterialTheme.colorScheme.error,
                 )
             }
+            if (state.draft.latency != null && !state.draft.isPinging && !inlineWorkingSwitch) {
+                SaveWorkingSwitch(
+                    count = state.draft.workingCount,
+                    checked = state.draft.saveWorkingOnly,
+                    enabled = !state.draft.busy,
+                    onCheckedChange = { onEvent(ImportEvent.SaveWorkingOnly(enabled = it)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 TextButton(
+                    shape = CircleShape,
                     onClick = {
                         onEvent(if (state.draft.canCancel) ImportEvent.CancelPreview else ImportEvent.Close)
                     },
@@ -194,28 +254,84 @@ private fun ImportSheet(
                 ) {
                     Text(text = stringResource(id = if (state.draft.canCancel) R.string.cancel else R.string.import_close))
                 }
+                if (state.draft.latency != null && !state.draft.isPinging && inlineWorkingSwitch) {
+                    SaveWorkingSwitch(
+                        count = state.draft.workingCount,
+                        checked = state.draft.saveWorkingOnly,
+                        enabled = !state.draft.busy,
+                        onCheckedChange = { onEvent(ImportEvent.SaveWorkingOnly(enabled = it)) },
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                }
                 TextButton(
+                    shape = CircleShape,
                     onClick = {
                         focusManager.clearFocus()
                         onEvent(if (state.draft.preview == null) ImportEvent.Preview else ImportEvent.Save)
                     },
-                    enabled = !state.draft.busy && state.draft.request.input.isNotBlank(),
+                    enabled = !state.draft.busy && state.draft.request.input.isNotBlank() &&
+                        (!state.draft.saveWorkingOnly || state.draft.workingCount > 0),
                 ) {
                     Text(text = stringResource(id = if (state.draft.preview == null) R.string.import_preview else R.string.save))
                 }
             }
+    }
+}
+
+@Composable
+private fun ImportPreviewList(
+    state: ImportUiState,
+    modifier: Modifier,
+) {
+    val draft = state.draft ?: return
+    val preview = draft.preview ?: return
+    LazyColumn(
+        modifier = modifier.fillMaxWidth().listPanel(color = MaterialTheme.colorScheme.listPanelColor),
+    ) {
+        dividedItems(
+            items = preview.servers,
+            key = { it.config },
+        ) { server ->
+            ServerItem(
+                hideSettings = state.subscriptions.any {
+                    it.url == preview.subscription?.url && it.hideServerSettings
+                },
+                server = SavedServer(
+                    name = server.name,
+                    config = server.config,
+                    pingMs = draft.latency?.get(server.config) ?: LatencyStatus.UNTESTED,
+                ),
+            )
         }
     }
+}
 
-    pendingDeletion?.let { url ->
-        DeleteConfirmationDialog(
-            title = stringResource(id = R.string.import_delete_subscription),
-            message = stringResource(id = R.string.import_delete_subscription_message),
-            onDismiss = { pendingDeletion = null },
-            onConfirm = {
-                pendingDeletion = null
-                onEvent(ImportEvent.Delete(url = url))
-            },
+@Composable
+private fun SaveWorkingSwitch(
+    count: Int,
+    checked: Boolean,
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.clip(CircleShape).toggleable(
+            value = checked,
+            enabled = enabled,
+            role = Role.Switch,
+            onValueChange = onCheckedChange,
+        ).padding(horizontal = 12.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.import_save_working_only, count),
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            enabled = enabled,
         )
     }
 }

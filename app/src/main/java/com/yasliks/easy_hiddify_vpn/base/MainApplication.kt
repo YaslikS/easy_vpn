@@ -10,6 +10,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import com.yasliks.easy_hiddify_vpn.prefs.AppTheme
 import com.yasliks.easy_hiddify_vpn.data.apps.InstalledAppsSync
 import com.yasliks.easy_hiddify_vpn.widget.VpnWidgetUpdater
+import com.yasliks.easy_hiddify_vpn.service.SubscriptionWifiMonitor
 import dagger.Lazy
 import com.yasliks.hiddify_library_lib.EasyHiddify
 import dagger.hilt.android.HiltAndroidApp
@@ -23,6 +24,9 @@ class MainApplication : Application() {
 
     @Inject
     lateinit var widgetUpdater: Lazy<VpnWidgetUpdater>
+
+    @Inject
+    internal lateinit var subscriptionWifiMonitor: Lazy<SubscriptionWifiMonitor>
 
     override fun attachBaseContext(base: Context?) {
         super.attachBaseContext(base)
@@ -45,6 +49,7 @@ class MainApplication : Application() {
             AppCompatDelegate.setDefaultNightMode(AppTheme.read(context = this).nightMode)
             installedApps.get()
             widgetUpdater.get().start()
+            subscriptionWifiMonitor.get().start()
         }
     }
 

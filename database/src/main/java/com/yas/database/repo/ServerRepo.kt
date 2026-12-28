@@ -82,6 +82,94 @@ class ServerRepo private constructor(private val dao: ServerDao) : ServerDao {
 
     override suspend fun getSubscriptionTitle(url: String): String? = dao.getSubscriptionTitle(url = url)
 
+    override suspend fun getSubscription(url: String): SubscriptionDTO? = dao.getSubscription(url = url)
+
+    override suspend fun updateRoutingProfile(
+        url: String,
+        profile: String,
+    ) = dao.updateRoutingProfile(url = url, profile = profile)
+
+    override suspend fun updateWifiDelay(
+        url: String,
+        minutes: Int,
+    ) = dao.updateWifiDelay(url = url, minutes = minutes)
+
+    override suspend fun updateWifiSwitch(
+        url: String,
+        mode: String,
+    ) = dao.updateWifiSwitch(url = url, mode = mode)
+
+    override suspend fun updateOpeningBehavior(
+        url: String,
+        ping: Boolean?,
+        connect: String?,
+        collapse: Boolean?,
+    ) = dao.updateOpeningBehavior(
+        url = url,
+        ping = ping,
+        connect = connect,
+        collapse = collapse,
+    )
+
+    override suspend fun updateHideServerSettings(
+        url: String,
+        enabled: Boolean,
+    ) = dao.updateHideServerSettings(url = url, enabled = enabled)
+
+    override suspend fun updateNotifyOnRefresh(
+        url: String,
+        enabled: Boolean,
+    ) = dao.updateNotifyOnRefresh(url = url, enabled = enabled)
+
+    override suspend fun updateAutoRefreshHours(
+        url: String,
+        hours: Int,
+    ) = dao.updateAutoRefreshHours(url = url, hours = hours)
+
+    override suspend fun updatePendingPreview(
+        url: String,
+        preview: String?,
+    ) = dao.updatePendingPreview(url = url, preview = preview)
+
+    override suspend fun updateSubscriptionRequestOptions(
+        url: String,
+        sendDeviceInfo: Boolean,
+        sendHwidCookie: Boolean,
+        timeout: Int,
+        userAgent: String?,
+    ) = dao.updateSubscriptionRequestOptions(
+        url = url,
+        sendDeviceInfo = sendDeviceInfo,
+        sendHwidCookie = sendHwidCookie,
+        timeout = timeout,
+        userAgent = userAgent,
+    )
+
+    override suspend fun getSubscriptionCustomTitle(url: String): String? = dao.getSubscriptionCustomTitle(url = url)
+
+    override suspend fun getSubscriptionSort(url: String): String? = dao.getSubscriptionSort(url = url)
+
+    override suspend fun getSubscriptionRefreshOnOpen(url: String): Boolean? =
+        dao.getSubscriptionRefreshOnOpen(url = url)
+
+    override suspend fun updateSubscriptionRefreshOnOpen(
+        url: String,
+        enabled: Boolean,
+    ) = dao.updateSubscriptionRefreshOnOpen(url = url, enabled = enabled)
+
+    override suspend fun updateSubscriptionSort(
+        url: String,
+        sortOrder: String,
+    ) = dao.updateSubscriptionSort(url = url, sortOrder = sortOrder)
+
+    override suspend fun updateSubscriptionTitle(
+        url: String,
+        title: String?,
+    ) = dao.updateSubscriptionTitle(
+        url = url,
+        title = title,
+    )
+
     override fun subscriptions(): Flow<ImmutableList<SubscriptionDTO>> =
         dao.subscriptions().map { it.toImmutableList() }
 

@@ -30,6 +30,18 @@ class ImportParserTest {
     }
 
     @Test
+    fun readsTrafficAndHandlesUnlimitedOrInvalidValues() {
+        val traffic = requireNotNull(SubscriptionDownload.parseTraffic("upload=25; download=75; total=200"))
+        assertEquals(100L, traffic.usedBytes)
+        assertEquals(0.5f, requireNotNull(traffic.progress), 0.001f)
+        assertEquals(null, SubscriptionDownload.parseTraffic("upload=0; download=0; total=0")?.progress)
+        assertEquals(null, SubscriptionDownload.parseTraffic("upload=invalid; total=-1"))
+        assertEquals(Long.MAX_VALUE, requireNotNull(
+            SubscriptionDownload.parseTraffic("upload=9223372036854775807; download=1"),
+        ).usedBytes)
+    }
+
+    @Test
     fun parsesMixedListAndSkipsDuplicatesAndUnsupportedProtocols() {
         val preview = ImportParser.parse(input = """
             # Header
