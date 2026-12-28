@@ -1,4 +1,8 @@
 <resources>
+    <string name="settings_deep_links">Схемы URL-адресов</string>
+    <string name="settings_deep_links_vpn">Управление VPN</string>
+    <string name="settings_deep_links_encoding" formatted="false">Нажмите на ссылку, чтобы скопировать её. Закодируйте параметры URL; разделяйте ссылки серверов или подписок через %0A.</string>
+    <string name="import_remaining_subscriptions">После этой подписки осталось: %1$d</string>
     <string name="settings_log_level_title">Уровень логирования</string>
     <string name="lan_proxy_credentials_title">Логин и пароль прокси</string>
     <string name="lan_proxy_credentials_show">Показать</string>

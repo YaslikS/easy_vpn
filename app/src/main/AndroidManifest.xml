@@ -42,9 +42,18 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="easyhiddify" android:host="import" android:path="/server" />
-                <data android:scheme="easyhiddify" android:host="import" android:path="/servers" />
-                <data android:scheme="easyhiddify" android:host="import" android:path="/subscription" />
+                <data android:scheme="easyvpn" android:host="import" android:path="/server" />
+                <data android:scheme="easyvpn" android:host="import" android:path="/servers" />
+                <data android:scheme="easyvpn" android:host="import" android:path="/subscription" />
+                <data android:scheme="easyvpn" android:host="import" android:path="/subscriptions" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="easyvpn" android:host="connect" />
+                <data android:scheme="easyvpn" android:host="disconnect" />
+                <data android:scheme="easyvpn" android:host="toggle" />
             </intent-filter>
 
             <meta-data

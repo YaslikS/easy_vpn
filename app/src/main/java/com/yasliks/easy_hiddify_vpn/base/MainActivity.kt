@@ -1,6 +1,8 @@
 package com.yasliks.easy_hiddify_vpn.base
 
 import android.content.Intent
+import android.net.VpnService
+import androidx.activity.result.contract.ActivityResultContracts
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
@@ -12,8 +14,10 @@ import com.yasliks.business.subscriptions.domain.ImportDeepLinkParser
 import com.yasliks.easy_hiddify_vpn.prefs.AppPrefs
 import com.yasliks.easy_hiddify_vpn.ui.AppContent
 import com.yasliks.easy_hiddify_vpn.ui.screens.subscriptionimport.ImportViewModel
-import com.yasliks.easy_hiddify_vpn.ui.screens.subscriptionimport.model.ImportEvent
 import com.yasliks.business.vpn.VpnConnection
+import com.yasliks.business.vpn.QuickConnect
+import com.yasliks.business.vpn.QuickConnectResult
+import com.yasliks.business.vpn.VpnCommand
 import com.yasliks.easy_hiddify_vpn.ui.showVpnStartFeedback
 import com.yasliks.easy_hiddify_vpn.utils.hasVpnStartPermissions
 import com.yasliks.easy_hiddify_vpn.vm.AppViewModel
@@ -31,6 +35,15 @@ class MainActivity : AppCompatActivity() {
 
     @Inject
     lateinit var vpn: VpnConnection
+
+    @Inject
+    lateinit var quickConnect: QuickConnect
+
+    private val deepLinkPermission = registerForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        if (result.resultCode == RESULT_OK) runVpnCommand(command = VpnCommand.CONNECT)
+    }
 
     private val appViewModel: AppViewModel by viewModels()
     private val importViewModel: ImportViewModel by viewModels()
@@ -63,6 +76,7 @@ class MainActivity : AppCompatActivity() {
                 logSource = logSource,
                 appViewModel = appViewModel,
                 importViewModel = importViewModel,
+                runOpeningBehavior = intent?.action != Intent.ACTION_VIEW,
             )
         }
     }
@@ -87,9 +101,8 @@ class MainActivity : AppCompatActivity() {
     private fun handleIntent(intent: Intent?) {
         if (intent == null) return
         if (intent.action == Intent.ACTION_VIEW) {
-            ImportDeepLinkParser.parse(link = intent.dataString)?.let { request ->
-                importViewModel.onEvent(event = ImportEvent.Open(request = request))
-            }
+            VpnCommand.fromDeepLink(link = intent.dataString)?.let { runVpnCommand(command = it) }
+            ImportDeepLinkParser.parseRequests(link = intent.dataString)?.let(importViewModel::openDeepLink)
             return
         }
         if (intent.getBooleanExtra(AppPrefs.SHOW_PERMISSION_DIALOG, false)) {
@@ -99,6 +112,22 @@ class MainActivity : AppCompatActivity() {
         if (intent.getBooleanExtra(AppPrefs.EMPTY_SERVER_DIALOG, false)) {
             appViewModel.setShowEmptyServerDialog(show = true)
             intent.removeExtra(AppPrefs.EMPTY_SERVER_DIALOG)
+        }
+    }
+
+    private fun runVpnCommand(command: VpnCommand) {
+        appViewModel.viewModelScope.launch {
+            when (val result = quickConnect(
+                disconnectText = getString(R.string.push_button_text),
+                hasPermissions = { !quickConnect.requiresVpnPermission() || VpnService.prepare(this@MainActivity) == null },
+                command = command,
+            )) {
+                QuickConnectResult.PermissionRequired -> VpnService.prepare(this@MainActivity)?.let {
+                    deepLinkPermission.launch(input = it)
+                }
+                is QuickConnectResult.StartAttempt -> applicationContext.showVpnStartFeedback(result = result.result)
+                QuickConnectResult.Ignored, QuickConnectResult.StopRequested -> Unit
+            }
         }
     }
 

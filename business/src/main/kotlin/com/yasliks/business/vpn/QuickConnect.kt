@@ -9,6 +9,7 @@ class QuickConnect(private val vpn: VpnConnection) {
 
     suspend operator fun invoke(
         disconnectText: String,
+        command: VpnCommand = VpnCommand.TOGGLE,
         hasPermissions: () -> Boolean,
     ): QuickConnectResult {
         if (!commandLock.tryLock()) return QuickConnectResult.Ignored
@@ -16,10 +17,12 @@ class QuickConnect(private val vpn: VpnConnection) {
             val status = vpn.currentStatus()
             return when {
                 status.phase.isTransitioning -> QuickConnectResult.Ignored
+                status.connected && command == VpnCommand.CONNECT -> QuickConnectResult.Ignored
                 status.connected -> {
                     vpn.stop()
                     QuickConnectResult.StopRequested
                 }
+                command == VpnCommand.DISCONNECT -> QuickConnectResult.Ignored
                 !hasPermissions() -> QuickConnectResult.PermissionRequired
                 else -> QuickConnectResult.StartAttempt(
                     result = vpn.startLastServer(disconnectText = disconnectText),

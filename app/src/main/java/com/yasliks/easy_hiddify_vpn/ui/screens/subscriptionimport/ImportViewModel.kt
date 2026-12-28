@@ -39,6 +39,15 @@ internal class ImportViewModel @Inject constructor(
     private val _state = MutableStateFlow<ImportState?>(null)
     private val _deleteFailures = Channel<Unit>(capacity = Channel.CONFLATED)
     private var operation: Job? = null
+    private val pendingImports = ArrayDeque<ImportRequest>()
+
+    internal fun openDeepLink(requests: List<ImportRequest>) {
+        val first = requests.firstOrNull() ?: return
+        if (_state.value?.busy == true) return
+        open(request = first)
+        pendingImports.addAll(requests.drop(1))
+        _state.value = _state.value?.copy(remainingImports = pendingImports.size)
+    }
     internal val state = combine(
         _state,
         subscriptionImport.subscriptions.onStart { emit(persistentListOf()) },
@@ -58,7 +67,12 @@ internal class ImportViewModel @Inject constructor(
         when (event) {
             is ImportEvent.Open -> open(request = event.request)
             is ImportEvent.EditInput -> _state.value?.request?.let {
-                open(request = it.copy(input = event.input))
+                if (_state.value?.busy != true) {
+                    _state.value = _state.value?.copy(
+                        request = it.copy(input = event.input),
+                        error = ImportError.NONE,
+                    )
+                }
             }
             is ImportEvent.Refresh -> refreshSubscription(url = event.url)
             is ImportEvent.Delete -> perform { current ->
@@ -96,12 +110,16 @@ internal class ImportViewModel @Inject constructor(
 
     private fun open(request: ImportRequest) {
         if (_state.value?.busy != true) {
+            pendingImports.clear()
             _state.value = ImportState(request = request)
         }
     }
 
     private fun close() {
-        if (_state.value?.busy != true) _state.value = null
+        if (_state.value?.busy != true) {
+            pendingImports.clear()
+            _state.value = null
+        }
     }
 
     private fun preview() {
@@ -154,7 +172,9 @@ internal class ImportViewModel @Inject constructor(
                     null
                 },
             )
-            null
+            pendingImports.removeFirstOrNull()?.let { request ->
+                ImportState(request = request, remainingImports = pendingImports.size)
+            }
         }
     }
 

@@ -1,4 +1,8 @@
 <resources>
+    <string name="settings_deep_links">URL schemes</string>
+    <string name="settings_deep_links_vpn">VPN controls</string>
+    <string name="settings_deep_links_encoding" formatted="false">Tap a link to copy it. Percent-encode the input; use %0A between server or subscription links.</string>
+    <string name="import_remaining_subscriptions">Subscriptions remaining after this one: %1$d</string>
     <string name="settings_log_level_title">Log level</string>
     <string name="lan_proxy_credentials_title">Proxy credentials</string>
     <string name="lan_proxy_credentials_show">Show</string>

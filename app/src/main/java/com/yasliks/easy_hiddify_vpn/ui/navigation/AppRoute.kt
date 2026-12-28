@@ -40,6 +40,9 @@ internal sealed interface AppRoute {
     data object About : AppRoute
 
     @Serializable
+    data object DeepLinks : AppRoute
+
+    @Serializable
     data class SubscriptionSettings(val url: String) : AppRoute
 
     @Serializable

@@ -168,6 +168,12 @@ private fun SettingsContent(
                 leadingIcon = Icons.Default.Info,
                 selected = selected == "about",
             )
+            BaseHorizontalDivider()
+            SettingsLink(
+                label = stringResource(id = R.string.settings_deep_links),
+                onClick = { onOpen(AppRoute.DeepLinks) },
+                selected = selected == "deep-links",
+            )
         }
     }
 }
@@ -180,5 +186,6 @@ private fun AppRoute.settingsKey(): String = when (this) {
     AppRoute.Tls -> "tls"
     AppRoute.SingBoxTuning -> "singbox"
     AppRoute.About -> "about"
+    AppRoute.DeepLinks -> "deep-links"
     else -> ""
 }

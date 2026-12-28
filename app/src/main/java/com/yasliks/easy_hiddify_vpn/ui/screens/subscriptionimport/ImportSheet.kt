@@ -188,6 +188,9 @@ private fun ImportControls(
                     }
                 }
             }
+            if (state.draft.remainingImports > 0) {
+                Text(text = stringResource(R.string.import_remaining_subscriptions, state.draft.remainingImports))
+            }
             if (state.draft.preview == null) {
                 OutlinedTextField(
                     value = state.draft.request.input,

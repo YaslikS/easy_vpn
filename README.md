@@ -95,11 +95,17 @@ Android deep links open an import preview flow, without automatically connecting
 
 | Type | Link format |
 | --- | --- |
-| Single server | `easyhiddify://import/server?data=<percent-encoded URI>` |
-| Server list | `easyhiddify://import/servers?data=<percent-encoded text or Base64>` |
-| Subscription | `easyhiddify://import/subscription?url=<percent-encoded HTTPS URL>` |
+| Connect VPN | `easyvpn://connect` |
+| Disconnect VPN | `easyvpn://disconnect` |
+| Toggle VPN | `easyvpn://toggle` |
+| Single server | `easyvpn://import/server?data=<percent-encoded URI>` |
+| Server list | `easyvpn://import/servers?data=<percent-encoded text or Base64>` |
+| Subscription | `easyvpn://import/subscription?url=<percent-encoded HTTPS URL>` |
+| Subscription list | `easyvpn://import/subscriptions?data=<percent-encoded text>` |
 
-For example: `easyhiddify://import/subscription?url=https%3A%2F%2Fexample.org%2Fservers.txt`.
+Separate links in a list with newlines (`%0A`). Subscription lists support up to 20 HTTPS URLs and are reviewed and confirmed one at a time. Closing the import discards the remaining queue. VPN links use the regular VPN permission flow.
+
+For example: `easyvpn://import/subscription?url=https%3A%2F%2Fexample.org%2Fservers.txt`.
 
 Since the `easy_hiddify_lib` library module is linked to the project as a **Git Submodule**, clone the project using the recursive flag `--recursive`:
 

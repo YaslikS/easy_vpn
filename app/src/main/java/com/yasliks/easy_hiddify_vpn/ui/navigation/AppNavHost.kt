@@ -36,6 +36,7 @@ import com.yasliks.easy_hiddify_vpn.ui.screens.settings.InboundRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.TlsRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.DnsRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.SettingsRoute
+import com.yasliks.easy_hiddify_vpn.ui.screens.settings.DeepLinksScreen
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.ApplicationSettingsRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.SingBoxTuningRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.subscriptionimport.ImportViewModel
@@ -49,6 +50,7 @@ private const val DETAIL_TRANSITION_MS = 240
 
 @Composable
 internal fun AppNavHost(
+    runOpeningBehavior: Boolean = true,
     navController: NavHostController,
     importViewModel: ImportViewModel,
     logs: Flow<ImmutableList<VpnLogEntry>>,
@@ -88,6 +90,7 @@ internal fun AppNavHost(
     ) {
         composable<AppRoute.Main> {
             MainRoute(
+                runOpeningBehavior = runOpeningBehavior,
                 serverViewModel = hiltViewModel(),
                 onImportClick = {
                     importViewModel.onEvent(
@@ -165,6 +168,9 @@ internal fun AppNavHost(
                     onBack = { navController.popBackStack() },
                 )
             }
+            composable<AppRoute.DeepLinks> {
+                DeepLinksScreen(onBack = { navController.popBackStack() })
+            }
             composable<AppRoute.Tls> {
                 TlsRoute(
                     viewModel = hiltViewModel(),
@@ -216,4 +222,5 @@ internal fun NavDestination.isMainDetail(): Boolean =
 private fun NavDestination.isSettingsDetail(): Boolean =
     hasRoute<AppRoute.Dns>() || hasRoute<AppRoute.Logs>() || hasRoute<AppRoute.RoutingRules>() ||
         hasRoute<AppRoute.Inbound>() || hasRoute<AppRoute.Tls>() || hasRoute<AppRoute.About>() ||
-        hasRoute<AppRoute.ApplicationSettings>() || hasRoute<AppRoute.SingBoxTuning>()
+        hasRoute<AppRoute.ApplicationSettings>() || hasRoute<AppRoute.SingBoxTuning>() ||
+        hasRoute<AppRoute.DeepLinks>()

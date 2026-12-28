@@ -24,6 +24,7 @@ import com.yasliks.easy_hiddify_vpn.ui.screens.main.model.MainAction
 
 @Composable
 internal fun MainRoute(
+    runOpeningBehavior: Boolean = true,
     serverViewModel: ServerViewModel,
     onImportClick: () -> Unit,
     onRefreshSubscription: (String) -> Unit,
@@ -41,7 +42,7 @@ internal fun MainRoute(
     val state by serverViewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(serverViewModel) {
-        serverViewModel.applySubscriptionOpeningBehavior()
+        if (runOpeningBehavior) serverViewModel.applySubscriptionOpeningBehavior()
     }
 
     LaunchedEffect(serverViewModel, context, lifecycle) {

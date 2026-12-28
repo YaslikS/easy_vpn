@@ -7,9 +7,52 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class QuickConnectTest {
+    @Test
+    fun parsesVpnCommandsWithoutUnexpectedParameters() {
+        assertEquals(VpnCommand.CONNECT, VpnCommand.fromDeepLink(link = "easyvpn://connect"))
+        assertEquals(VpnCommand.DISCONNECT, VpnCommand.fromDeepLink(link = "easyvpn://disconnect"))
+        assertEquals(VpnCommand.TOGGLE, VpnCommand.fromDeepLink(link = "easyvpn://toggle"))
+        assertNull(VpnCommand.fromDeepLink(link = "easyvpn://connect?unexpected=1"))
+        assertNull(VpnCommand.fromDeepLink(link = "easyhiddify://connect"))
+    }
+
+    @Test
+    fun explicitCommandsAreIdempotent() = runBlocking {
+        val connected = FakeVpn(phase = ConnectionPhase.CONNECTED, connected = true)
+        val disconnected = FakeVpn()
+        assertEquals(QuickConnectResult.Ignored, QuickConnect(vpn = connected)(
+            disconnectText = "Disconnect",
+            command = VpnCommand.CONNECT,
+        ) { error("Unexpected permission check") })
+        assertEquals(QuickConnectResult.Ignored, QuickConnect(vpn = disconnected)(
+            disconnectText = "Disconnect",
+            command = VpnCommand.DISCONNECT,
+        ) { error("Unexpected permission check") })
+        assertEquals(0, connected.stops)
+        assertEquals(0, disconnected.starts)
+    }
+
+    @Test
+    fun explicitCommandsStartAndStopVpn() = runBlocking {
+        val disconnected = FakeVpn(startLast = { StartVpnResult.Requested })
+        val connected = FakeVpn(phase = ConnectionPhase.CONNECTED, connected = true)
+        assertEquals(
+            QuickConnectResult.StartAttempt(result = StartVpnResult.Requested),
+            QuickConnect(vpn = disconnected)(disconnectText = "Disconnect", command = VpnCommand.CONNECT) { true },
+        )
+        assertEquals(
+            QuickConnectResult.StopRequested,
+            QuickConnect(vpn = connected)(disconnectText = "Disconnect", command = VpnCommand.DISCONNECT) {
+                error("Unexpected permission check")
+            },
+        )
+        assertEquals(1, disconnected.starts)
+        assertEquals(1, connected.stops)
+    }
     @Test
     fun ignoresTransitionsWithoutCheckingPermissions() = runBlocking {
         val vpn = FakeVpn(phase = ConnectionPhase.CONNECTING)

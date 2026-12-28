@@ -14,6 +14,7 @@ internal data class ImportState(
     val latency: PersistentMap<String, Long>? = null,
     val isPinging: Boolean = false,
     val saveWorkingOnly: Boolean = false,
+    val remainingImports: Int = 0,
 ) {
     val workingCount: Int get() = latency?.values?.count { it in workingLatency } ?: 0
 

@@ -25,6 +25,7 @@ import com.yasliks.business.vpn.VpnLogSource
 
 @Composable
 internal fun AppContent(
+    runOpeningBehavior: Boolean = true,
     logSource: VpnLogSource,
     appViewModel: AppViewModel,
     importViewModel: ImportViewModel,
@@ -80,6 +81,7 @@ internal fun AppContent(
             },
         ) {
             AppNavHost(
+                runOpeningBehavior = runOpeningBehavior,
                 navController = navController,
                 importViewModel = importViewModel,
                 logs = logSource.entries,
