@@ -86,7 +86,7 @@
 
     <!-- Settings: Advanced Tuning -->
     <string name="settings_split_domains_label">Domini Split Tunneling</string>
-    <string name="settings_split_domains_hint">es. sberbank.com</string>
+    <string name="settings_split_domains_hint">Separa i domini con virgole, ad es. example.com, example.org</string>
     <string name="settings_custom_dns_label">DNS personalizzato</string>
     <string name="settings_custom_dns_hint">Predefinito: 8.8.8.8</string>
     <string name="settings_custom_dns_error">Inserisci un indirizzo IPv4 o IPv6 senza nome host o porta.</string>

@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yasliks.easy_hiddify_vpn.BuildConfig
+import com.yasliks.business.vpn.VpnCoreVersions
 import com.yasliks.easy_hiddify_vpn.R
 import com.yasliks.easy_hiddify_vpn.ui.screens.about.model.SubscriptionHwid
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.components.SettingsDetailLayout
@@ -59,8 +60,8 @@ internal fun AboutRoute(
     val hwidLabel = stringResource(id = R.string.about_hwid)
     AboutContent(
         hwids = hwids,
+        versions = viewModel.versions,
         hiddifyVersion = hiddifyVersion,
-        singBoxVersion = viewModel.versions.singBox,
         onOpenLink = uriHandler::openUri,
         onCopyHwid = { value ->
             scope.launch {
@@ -76,8 +77,8 @@ internal fun AboutRoute(
 @Composable
 private fun AboutContent(
     hwids: ImmutableList<SubscriptionHwid>,
+    versions: VpnCoreVersions,
     hiddifyVersion: String,
-    singBoxVersion: String,
     onOpenLink: (String) -> Unit,
     onCopyHwid: (String) -> Unit,
     onBack: () -> Unit,
@@ -102,13 +103,28 @@ private fun AboutContent(
                         )
                         BaseHorizontalDivider()
                         AboutValue(
+                            label = stringResource(id = R.string.about_hiddify_sdk),
+                            value = versions.hiddifySdk.ifBlank { stringResource(id = R.string.about_version_unknown) },
+                        )
+                        BaseHorizontalDivider()
+                        AboutValue(
                             label = stringResource(id = R.string.about_hiddify_version),
+                            value = versions.hiddifyCoreRelease,
+                        )
+                        BaseHorizontalDivider()
+                        AboutValue(
+                            label = stringResource(id = R.string.about_hiddify_embedded_engine),
                             value = hiddifyVersion,
                         )
                         BaseHorizontalDivider()
                         AboutValue(
+                            label = stringResource(id = R.string.about_singbox_sdk),
+                            value = versions.singBoxSdk.ifBlank { stringResource(id = R.string.about_version_unknown) },
+                        )
+                        BaseHorizontalDivider()
+                        AboutValue(
                             label = stringResource(id = R.string.about_singbox_version),
-                            value = singBoxVersion,
+                            value = versions.singBox,
                         )
                     }
                 }

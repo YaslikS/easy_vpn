@@ -1,5 +1,7 @@
 package com.yasliks.easy_hiddify_vpn.ui.screens.settings
 
+import com.yasliks.easy_hiddify_vpn.ui.screens.settings.components.SettingsValueRow
+
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import androidx.compose.runtime.remember
@@ -24,7 +26,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.TextButton
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -199,10 +200,12 @@ private fun LogLevelPicker(
     onChange: (String) -> Unit,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
-    Box(modifier = Modifier.padding(horizontal = 8.dp)) {
-        TextButton(onClick = { expanded = true }) {
-            Text(text = stringResource(R.string.settings_log_level_value, value.uppercase()))
-        }
+    Box {
+        SettingsValueRow(
+            title = stringResource(id = R.string.settings_log_level_title),
+            value = value.uppercase(),
+            onClick = { expanded = true },
+        )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             logLevels.forEach { level ->
                 DropdownMenuItem(

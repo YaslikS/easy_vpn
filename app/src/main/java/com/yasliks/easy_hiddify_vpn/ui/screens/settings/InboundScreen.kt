@@ -10,10 +10,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -32,6 +35,7 @@ import com.yasliks.business.settings.VpnSwitch
 import com.yasliks.easy_hiddify_vpn.R
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.components.SettingsOptionPicker
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.components.LanProxyCredentialsSection
+import com.yasliks.easy_hiddify_vpn.ui.screens.settings.components.SettingsValueRow
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.model.SettingsEvent
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.model.SettingsUiState
 import com.yasliks.easy_hiddify_vpn.uikit.components.BaseHorizontalDivider
@@ -181,7 +185,7 @@ private fun InboundContent(
                     BaseHorizontalDivider()
                     ProxyPortField(
                         input = localInput,
-                        invalid = localPort == null || localPort == lanPort,
+                        otherPort = lanPort,
                         onChange = { localInput = it },
                     )
                     BaseHorizontalDivider()
@@ -196,6 +200,7 @@ private fun InboundContent(
                         },
                     )
                     if (state.settings.proxyOptions.requireLocalPassword && !state.settings.enableLocalProxy) {
+                        BaseHorizontalDivider()
                         LanProxyCredentialsSection(
                             state = state.credentials,
                             onToggle = { onEvent(SettingsEvent.ToggleLanCredentials) },
@@ -219,9 +224,10 @@ private fun InboundContent(
                     BaseHorizontalDivider()
                     ProxyPortField(
                         input = lanInput,
-                        invalid = lanPort == null || lanPort == localPort,
+                        otherPort = localPort,
                         onChange = { lanInput = it },
                     )
+                    BaseHorizontalDivider()
                     LanProxyCredentialsSection(
                         state = state.credentials,
                         onToggle = { onEvent(SettingsEvent.ToggleLanCredentials) },
@@ -257,19 +263,56 @@ private fun TunnelMtuField(
 @Composable
 private fun ProxyPortField(
     input: String,
-    invalid: Boolean,
+    otherPort: Int?,
     onChange: (String) -> Unit,
 ) {
-    OutlinedTextField(
+    var editing by rememberSaveable { mutableStateOf(false) }
+    var draft by rememberSaveable { mutableStateOf(input) }
+    SettingsValueRow(
+        title = stringResource(id = R.string.settings_proxy_port),
         value = input,
-        onValueChange = { value -> if (value.length <= 5 && value.all { it in '0'..'9' }) onChange(value) },
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        label = { Text(text = stringResource(id = R.string.settings_proxy_port)) },
-        isError = invalid,
-        supportingText = { Text(text = stringResource(id = R.string.settings_proxy_port_hint)) },
+        onClick = {
+            draft = input
+            editing = true
+        },
     )
+    if (editing) {
+        val port = draft.toIntOrNull()
+        val valid = port in 1024..65535 && port != otherPort
+        AlertDialog(
+            onDismissRequest = { editing = false },
+            title = { Text(text = stringResource(id = R.string.settings_proxy_port)) },
+            text = {
+                OutlinedTextField(
+                    value = draft,
+                    onValueChange = { value ->
+                        if (value.length <= 5 && value.all { it in '0'..'9' }) draft = value
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    isError = !valid,
+                    supportingText = { Text(text = stringResource(id = R.string.settings_proxy_port_hint)) },
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = valid,
+                    shape = CircleShape,
+                    onClick = {
+                        onChange(draft)
+                        editing = false
+                    },
+                ) { Text(text = stringResource(id = android.R.string.ok)) }
+            },
+            dismissButton = {
+                TextButton(
+                    shape = CircleShape,
+                    onClick = { editing = false },
+                ) { Text(text = stringResource(id = R.string.cancel)) }
+            },
+        )
+    }
 }
 
 private val TunStack.label: Int

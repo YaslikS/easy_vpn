@@ -1,4 +1,12 @@
 <resources>
+    <string name="settings_log_level_title">Log level</string>
+    <string name="lan_proxy_credentials_title">Proxy credentials</string>
+    <string name="lan_proxy_credentials_show">Show</string>
+    <string name="lan_proxy_credentials_hide">Hide</string>
+    <string name="about_hiddify_embedded_engine">Engine inside Hiddify Core</string>
+    <string name="about_hiddify_sdk" translatable="false">easy_hiddify_lib</string>
+    <string name="about_singbox_sdk" translatable="false">easy_singbox_lib</string>
+    <string name="about_version_unknown">Unknown</string>
     <string name="settings_ping_servers_on_connect">Check server latency when connecting</string>
     <string name="settings_ping_servers_on_connect_hint">Check servers in the selected subscription or in the manually added group.</string>
     <string name="manual_server_settings">Manually added servers</string>
@@ -104,7 +112,7 @@
     <string name="about_app">About</string>
     <string name="about_app_version">App version</string>
     <string name="about_version_value">%1$s (%2$d)</string>
-    <string name="about_hiddify_version">Hiddify version</string>
+    <string name="about_hiddify_version">Hiddify Core</string>
     <string name="about_singbox_version">sing-box version</string>
     <string name="about_links">Links</string>
     <string name="about_source">Source code</string>
@@ -203,7 +211,7 @@
 
     <!-- Settings: Advanced Tuning -->
     <string name="settings_split_domains_label">Split Tunneling Domains</string>
-    <string name="settings_split_domains_hint">e.g., sberbank.com</string>
+    <string name="settings_split_domains_hint">Separate domains with commas, e.g. example.com, example.org</string>
     <string name="settings_custom_dns_label">Custom DNS</string>
     <string name="settings_custom_dns_hint">Default: 8.8.8.8</string>
     <string name="settings_custom_dns_error">Enter an IPv4 or IPv6 address, without a hostname or port.</string>

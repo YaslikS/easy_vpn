@@ -86,7 +86,7 @@
 
     <!-- Settings: Advanced Tuning -->
     <string name="settings_split_domains_label">Dominios de túnel dividido</string>
-    <string name="settings_split_domains_hint">p. ej., sberbank.com</string>
+    <string name="settings_split_domains_hint">Separa los dominios con comas, p. ej., example.com, example.org</string>
     <string name="settings_custom_dns_label">DNS personalizado</string>
     <string name="settings_custom_dns_hint">Predeterminado: 8.8.8.8</string>
     <string name="settings_custom_dns_error">Introduce una dirección IPv4 o IPv6 sin nombre de host ni puerto.</string>
