@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.automirrored.filled.Input
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Security
@@ -176,6 +177,13 @@ private fun SettingsContent(
                 leadingIcon = Icons.Default.Link,
                 selected = selected == "deep-links",
             )
+            BaseHorizontalDivider()
+            SettingsLink(
+                label = stringResource(id = R.string.ping_settings),
+                onClick = { onOpen(AppRoute.Ping) },
+                leadingIcon = Icons.Default.Speed,
+                selected = selected == "ping",
+            )
         }
     }
 }
@@ -189,5 +197,6 @@ private fun AppRoute.settingsKey(): String = when (this) {
     AppRoute.SingBoxTuning -> "singbox"
     AppRoute.About -> "about"
     AppRoute.DeepLinks -> "deep-links"
+    AppRoute.Ping -> "ping"
     else -> ""
 }

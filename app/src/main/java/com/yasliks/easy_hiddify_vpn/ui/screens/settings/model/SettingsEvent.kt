@@ -30,6 +30,7 @@ internal sealed interface SettingsEvent {
     data class ChangeTlsPadding(val settings: TlsPadding) : SettingsEvent
     data class ChangeBalancerStrategy(val strategy: BalancerStrategy) : SettingsEvent
     data class ChangeSingBoxTuning(val value: SingBoxTuning) : SettingsEvent
+    data class ChangePingSettings(val value: com.yasliks.business.settings.PingSettings) : SettingsEvent
     data class ChangeDefaultProxyMode(val mode: DefaultProxyMode) : SettingsEvent
     data class ChangeMtu(val value: Int) : SettingsEvent
     data class ChangeDomains(val value: String) : SettingsEvent

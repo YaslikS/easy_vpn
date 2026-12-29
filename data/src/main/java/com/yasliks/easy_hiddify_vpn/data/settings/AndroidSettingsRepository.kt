@@ -1,5 +1,7 @@
 package com.yasliks.easy_hiddify_vpn.data.settings
 
+import com.yasliks.business.settings.PingSettings
+
 import com.yasliks.business.settings.SingBoxTuning
 
 import androidx.datastore.core.DataStore
@@ -74,6 +76,13 @@ internal class AndroidSettingsRepository @Inject constructor(
     }
 
     override fun setVpnCore(core: VpnCore) = vpnStarter.setCore(value = core)
+
+    override suspend fun setPingSettings(value: PingSettings) {
+        require(value.isValid)
+        store.updateData { current ->
+            current.toBuilder().setPingUrl(value.url).setPingTimeoutSeconds(value.timeoutSeconds).build()
+        }
+    }
 
     override suspend fun setSwitch(
         setting: VpnSwitch,
@@ -182,6 +191,7 @@ internal class AndroidSettingsRepository @Inject constructor(
         singBoxAvailable = corePreference.singBoxAvailable,
         autoStartVpn = stored.autoStartVpn,
         pingServersOnConnect = stored.pingServersOnConnect,
+        pingSettings = stored.toPingSettings(),
         dns = vpn.dnsOptions.value.let { options ->
             DnsSettings(
                 remote = options.remote,

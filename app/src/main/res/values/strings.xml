@@ -1,4 +1,10 @@
 <resources>
+    <string name="ping_settings">Ping</string>
+    <string name="ping_proxy_test">Latency through the proxy</string>
+    <string name="ping_url">Test URL</string>
+    <string name="ping_url_hint">HTTPS address used by both cores for server checks.</string>
+    <string name="ping_timeout_setting">Timeout (seconds)</string>
+    <string name="ping_timeout_hint">Maximum wait for a result: 5–15 seconds. The core may return an error sooner.</string>
     <string name="settings_deep_links">Deep link schemes</string>
     <string name="settings_deep_links_vpn">VPN controls</string>
     <string name="settings_deep_links_encoding" formatted="false">Tap a link to copy it. Percent-encode the input; use %0A between server or subscription links.</string>

@@ -6,6 +6,15 @@ import org.junit.Test
 
 class SingBoxTuningTest {
     @Test
+    fun validatesSharedPingSettings() {
+        assertTrue(PingSettings(timeoutSeconds = 5).isValid)
+        assertTrue(PingSettings(url = "https://example.test/generate_204", timeoutSeconds = 15).isValid)
+        assertFalse(PingSettings(timeoutSeconds = 4).isValid)
+        assertFalse(PingSettings(timeoutSeconds = 16).isValid)
+        assertFalse(PingSettings(url = "http://example.test/generate_204").isValid)
+    }
+
+    @Test
     fun acceptsDefaultsAndRejectsConflictingLimits() {
         assertTrue(SingBoxTuning().isValid)
         assertFalse(SingBoxTuning(maxStreams = 16).isValid)

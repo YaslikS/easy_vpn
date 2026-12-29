@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import com.yasliks.database.data.SettingsData
 import com.yasliks.easy_hiddify_vpn.data.settings.toOutboundOptions
 import com.yasliks.easy_hiddify_vpn.data.settings.toProbeOptions
+import com.yasliks.easy_hiddify_vpn.data.settings.toPingSettings
 import com.yasliks.easy_hiddify_vpn.data.settings.toSingBoxTuning
 import com.yasliks.business.servers.LatencyProbe
 import com.yasliks.business.servers.LatencyStatus
@@ -35,11 +36,14 @@ internal class SdkLatencyProbe @Inject constructor(
         configs: List<String>,
         onResult: suspend (Int, Long) -> Unit,
     ) {
+        val settings = store.data.first()
+        val ping = settings.toPingSettings()
         if (core.core.value.isSingBox) {
-            val tuning = store.data.first().toSingBoxTuning()
+            val tuning = settings.toSingBoxTuning()
             singBox.measureLatencyBatch(
                 profiles = configs,
-                probeOptions = tuning.toProbeOptions(),
+                probeOptions = tuning.toProbeOptions().copy(url = ping.url),
+                timeoutMillis = ping.timeoutSeconds * 1_000L,
                 outboundOptions = tuning.toOutboundOptions(
                     multiplex = hiddify.settings.enableMux.value,
                     fragment = hiddify.settings.tlsFragmentation.value.enabled,
@@ -62,7 +66,11 @@ internal class SdkLatencyProbe @Inject constructor(
             }
             return
         }
-        hiddify.latency.measureBatch(configs = configs) { index, result ->
+        hiddify.latency.measureBatch(
+            configs = configs,
+            url = ping.url,
+            timeoutMillis = ping.timeoutSeconds * 1_000L,
+        ) { index, result ->
             onResult(
                 index,
                 when (result) {

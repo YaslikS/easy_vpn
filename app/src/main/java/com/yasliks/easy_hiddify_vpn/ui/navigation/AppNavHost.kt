@@ -37,6 +37,7 @@ import com.yasliks.easy_hiddify_vpn.ui.screens.settings.TlsRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.DnsRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.SettingsRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.DeepLinksScreen
+import com.yasliks.easy_hiddify_vpn.ui.screens.settings.PingRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.ApplicationSettingsRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.SingBoxTuningRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.subscriptionimport.ImportViewModel
@@ -171,6 +172,12 @@ internal fun AppNavHost(
             composable<AppRoute.DeepLinks> {
                 DeepLinksScreen(onBack = { navController.popBackStack() })
             }
+            composable<AppRoute.Ping> {
+                PingRoute(
+                    viewModel = hiltViewModel(),
+                    onBack = { navController.popBackStack() },
+                )
+            }
             composable<AppRoute.Tls> {
                 TlsRoute(
                     viewModel = hiltViewModel(),
@@ -223,4 +230,4 @@ private fun NavDestination.isSettingsDetail(): Boolean =
     hasRoute<AppRoute.Dns>() || hasRoute<AppRoute.Logs>() || hasRoute<AppRoute.RoutingRules>() ||
         hasRoute<AppRoute.Inbound>() || hasRoute<AppRoute.Tls>() || hasRoute<AppRoute.About>() ||
         hasRoute<AppRoute.ApplicationSettings>() || hasRoute<AppRoute.SingBoxTuning>() ||
-        hasRoute<AppRoute.DeepLinks>()
+        hasRoute<AppRoute.DeepLinks>() || hasRoute<AppRoute.Ping>()

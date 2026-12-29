@@ -39,7 +39,7 @@ data class SingBoxTuning(
             "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256",
         )
 
-        private fun validProbeUrl(value: String): Boolean {
+        internal fun validProbeUrl(value: String): Boolean {
             if (value.length > 2048) return false
             val uri = runCatching { URI(value) }.getOrNull() ?: return false
             return uri.scheme.equals("https", ignoreCase = true) && !uri.host.isNullOrBlank() &&

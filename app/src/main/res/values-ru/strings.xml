@@ -1,4 +1,10 @@
 <resources>
+    <string name="ping_settings">Пинг</string>
+    <string name="ping_proxy_test">Задержка через прокси</string>
+    <string name="ping_url">URL теста</string>
+    <string name="ping_url_hint">HTTPS-адрес для проверки серверов обоими ядрами.</string>
+    <string name="ping_timeout_setting">Тайм-аут (секунды)</string>
+    <string name="ping_timeout_hint">Максимальное ожидание результата — 5–15 секунд. Ядро может вернуть ошибку раньше.</string>
     <string name="settings_deep_links">Схемы глубоких ссылок</string>
     <string name="settings_deep_links_vpn">Управление VPN</string>
     <string name="settings_deep_links_encoding" formatted="false">Нажмите на ссылку, чтобы скопировать её. Закодируйте параметры URL; разделяйте ссылки серверов или подписок через %0A.</string>

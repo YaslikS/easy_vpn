@@ -26,5 +26,6 @@ interface SettingsRepository {
     fun setCustomDirectDomains(value: String)
     fun setLogLevel(value: String)
     suspend fun setSingBoxTuning(value: SingBoxTuning)
+    suspend fun setPingSettings(value: PingSettings)
     suspend fun getLanCredentials(): LanCredentials
 }
