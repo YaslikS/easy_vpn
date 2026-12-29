@@ -1,15 +1,15 @@
-# 📱 EasyHiddify VPN
+# EasyVpn
 
 [![Android Min SDK](https://img.shields.io/badge/Min%20SDK-26%2B-brightgreen.svg)](https://developer.android.com)
-[![Target SDK](https://img.shields.io/badge/Target%20SDK-36-blue.svg)](https://developer.android.com)
+[![Target SDK](https://img.shields.io/badge/Target%20SDK-37-blue.svg)](https://developer.android.com)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.x-purple.svg)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-green.svg)](https://developer.android.com/jetpack/compose)
 [![Hilt](https://img.shields.io/badge/DI-Hilt-orange.svg)](https://dagger.dev/hilt/)
 [![License](https://img.shields.io/badge/License-GPLv3-red.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
-**EasyHiddify VPN** is a demonstration Android application and reference client for working with the [`easy_hiddify_lib`](https://github.com/YaslikS/easy_hiddify_lib) library based on **Hiddify Core (Libbox / sing-box)**.
+**EasyVpn** is an Android VPN client with selectable **Hiddify Core** and **sing-box** backends. It integrates them through the standalone [`easy_hiddify_lib`](https://github.com/YaslikS/easy_hiddify_lib) and [`easy_singbox_lib`](https://github.com/YaslikS/easy_singbox_lib) Android SDKs.
 
-The app demonstrates building a full-featured VPN client with a modern UI powered by **Jetpack Compose**, dependency management via **Hilt**, local storage with **Room**, advanced routing capabilities, and support for Split Tunneling.
+The app uses **Jetpack Compose**, **Hilt**, and **Room** and supports subscriptions, advanced routing, and per-app split tunneling.
 
 ## Production App Bundles
 
@@ -57,16 +57,20 @@ The project is divided into standalone modules:
 
 ```text
 easy_vpn/
-├── app/                  # Main app module (Compose UI, ViewModels, Hilt, Navigation)
-├── easy_hiddify_lib/     # Connected VPN library (Git Submodule or module)
-└── database/             # Room local database module (DAO, Entities, Repositories)
+├── app/                  # Compose UI, navigation, and Android entry points
+├── business/             # Models, contracts, and connection workflows
+├── data/                 # Android adapters for storage and VPN SDKs
+├── database/             # Room database and persisted settings
+├── uikit/                # Shared Compose components and theme
+├── easy_hiddify_lib/     # Hiddify Core Android SDK (Git submodule)
+└── easy_singbox_lib/     # sing-box Android SDK (Git submodule)
 ```
 
 ### Key Components:
-- **`MainApplication`** — entry point (`@HiltAndroidApp`), initializing the library `EasyHiddify.init(this)`.
+- **`MainApplication`** — Android application entry point and SDK bootstrap.
 - **`MainScreen` / `ServerViewModel`** — main VPN control screen: start/stop, traffic stats, and CRUD operations for your saved servers/configs.
 - **`AppsScreen` / `AppsViewModel`** — split tunneling screen with a searchable list of installed applications and toggles.
-- **`SettingsScreen`** — advanced VPN tuning UI interacting directly with `hiddify.settings`.
+- **`SettingsScreen`** — VPN configuration and core selection through the settings repository.
 - **`LogScreen`** — real-time console log viewer to debug connections.
 - **`AppsDao` / `ServerDao`** — data layer for working with the Room local database.
 
@@ -77,21 +81,18 @@ easy_vpn/
 ### Importing servers and subscriptions
 
 Choose **Add → Import servers** on the main screen to paste a server URI, a newline-separated
-list (plain text or Base64), or an HTTPS subscription URL. Select a saved
-subscription in the same dialog to fetch an update. Saving a preview replaces
+list (plain text or Base64), or an HTTPS subscription URL. Refresh a saved
+subscription from the main screen or its settings. Saving a preview replaces
 only that subscription's list; a failed or empty download leaves it intact.
 Deleting a subscription also deletes its servers. Expiration is shown when the
 subscription response provides `expire` in the `Subscription-Userinfo` header.
 Supported links: `vless://`, `trojan://`, `ss://`, `hysteria2://`, `hy2://`.
 Hysteria2 certificate pinning and port hopping are not supported.
 
-The server test measures an HTTPS request to `www.gstatic.com/generate_204`
-through each proxy, not a direct TCP connection to the server. New tests reset
-previous results and check up to ten URI profiles at once. Tap the test button
-again to cancel. Raw JSON profiles are checked separately; the test
-requires a supported proxy as the default outbound, not a selector or group.
+The server test measures an HTTPS request through each proxy using the selected
+VPN core. The test URL and timeout are configurable in **Settings → Ping**.
 
-Android deep links open an import preview flow, without automatically connecting:
+Android deep links can control the VPN or open the import preview:
 
 | Type | Link format |
 | --- | --- |
@@ -107,11 +108,13 @@ Separate links in a list with newlines (`%0A`). Subscription lists support up to
 
 For example: `easyvpn://import/subscription?url=https%3A%2F%2Fexample.org%2Fservers.txt`.
 
-Since the `easy_hiddify_lib` library module is linked to the project as a **Git Submodule**, clone the project using the recursive flag `--recursive`:
+Both VPN SDKs are Git submodules and use Git LFS for their native AARs. Install Git LFS, then clone recursively:
 
 ```bash
 # Cloning the project along with all submodules
 git clone --recursive https://github.com/YaslikS/easy_vpn.git
+cd easy_vpn
+git submodule foreach 'git lfs pull'
 ```
 
 If you have already cloned the project using the standard command, fetch the submodules manually:
@@ -131,6 +134,7 @@ This project is distributed under the **GNU General Public License v3.0 (GPLv3)*
 
 ### Third Parties and Components:
 - **[easy_hiddify_lib](https://github.com/YaslikS/easy_hiddify_lib)** — Android wrapper library over the VPN core.
+- **[easy_singbox_lib](https://github.com/YaslikS/easy_singbox_lib)** — Android wrapper library over sing-box.
 - **[hiddify-core](https://github.com/hiddify/hiddify-core)** — VPN core ([GPLv3 License](https://github.com/hiddify/hiddify-core/blob/main/LICENSE)).
 - **[sing-box](https://github.com/SagerNet/sing-box)** — Universal network proxy platform ([GPLv3 License](https://github.com/SagerNet/sing-box/blob/main/LICENSE)).
 

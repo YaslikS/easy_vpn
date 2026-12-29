@@ -147,7 +147,7 @@
     <string name="about_hwid_empty">HWID appears here after you add a subscription.</string>
     <string name="about_copy_hwid">Copy HWID</string>
     <!-- ==================== App & Navigation ==================== -->
-    <string name="app_name" translatable="false">easy_hiddify_vpn</string>
+    <string name="app_name" translatable="false">EasyVpn</string>
     <string name="main">Main</string>
     <string name="apps">Applications</string>
     <string name="settings">Settings</string>
