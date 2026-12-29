@@ -1,4 +1,13 @@
 <resources>
+    <string name="settings_background_activity">Background activity</string>
+    <string name="settings_background_restriction">Background activity restriction</string>
+    <string name="settings_background_restricted">Restricted</string>
+    <string name="settings_background_not_restricted">Not restricted</string>
+    <string name="settings_battery_optimization">Battery optimization</string>
+    <string name="settings_battery_optimization_on">Enabled</string>
+    <string name="settings_battery_optimization_off">Disabled</string>
+    <string name="settings_open_system_app_settings">Open Android app settings</string>
+    <string name="settings_background_activity_hint">Android can delay scheduled subscription checks. If checks are frequently delayed, review the Battery section in the app’s system settings. Menu names vary by device.</string>
     <string name="import_existing_subscription">This subscription is already saved. Confirm to update its server list.</string>
     <string name="ping_settings">Ping</string>
     <string name="ping_proxy_test">Latency through the proxy</string>

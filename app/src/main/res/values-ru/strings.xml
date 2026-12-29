@@ -1,4 +1,13 @@
 <resources>
+    <string name="settings_background_activity">Фоновая активность</string>
+    <string name="settings_background_restriction">Ограничение фоновой активности</string>
+    <string name="settings_background_restricted">Ограничена</string>
+    <string name="settings_background_not_restricted">Не ограничена</string>
+    <string name="settings_battery_optimization">Оптимизация батареи</string>
+    <string name="settings_battery_optimization_on">Включена</string>
+    <string name="settings_battery_optimization_off">Выключена</string>
+    <string name="settings_open_system_app_settings">Открыть настройки приложения в Android</string>
+    <string name="settings_background_activity_hint">Android может откладывать проверки подписок по расписанию. Если это происходит часто, проверьте раздел «Батарея» в системных настройках приложения. Названия пунктов зависят от устройства.</string>
     <string name="import_existing_subscription">Подписка уже добавлена. Подтвердите обновление списка серверов.</string>
     <string name="ping_settings">Пинг</string>
     <string name="ping_proxy_test">Задержка через прокси</string>

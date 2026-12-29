@@ -46,6 +46,9 @@ internal sealed interface AppRoute {
     data object Ping : AppRoute
 
     @Serializable
+    data object BackgroundActivity : AppRoute
+
+    @Serializable
     data class SubscriptionSettings(val url: String) : AppRoute
 
     @Serializable

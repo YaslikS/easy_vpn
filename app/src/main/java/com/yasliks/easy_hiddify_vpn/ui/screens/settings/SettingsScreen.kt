@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.automirrored.filled.Input
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Security
@@ -92,6 +93,12 @@ internal fun SettingsRoute(
                                 SingBoxTuningRoute(viewModel = hiltViewModel(), onBack = { selected = "" })
                             }
                             "about" -> AboutRoute(viewModel = hiltViewModel(), onBack = { selected = "" })
+                            "deep-links" -> DeepLinksScreen(onBack = { selected = "" })
+                            "ping" -> PingRoute(
+                                viewModel = hiltViewModel(),
+                                onBack = { selected = "" },
+                            )
+                            "background" -> BackgroundActivityScreen(onBack = { selected = "" })
                             "logs" -> com.yasliks.easy_hiddify_vpn.ui.screens.logs.LogRoute(
                                 logs = logs,
                                 onBack = { selected = "app" },
@@ -184,6 +191,13 @@ private fun SettingsContent(
                 leadingIcon = Icons.Default.Speed,
                 selected = selected == "ping",
             )
+            BaseHorizontalDivider()
+            SettingsLink(
+                label = stringResource(id = R.string.settings_background_activity),
+                onClick = { onOpen(AppRoute.BackgroundActivity) },
+                leadingIcon = Icons.Default.BatteryChargingFull,
+                selected = selected == "background",
+            )
         }
     }
 }
@@ -198,5 +212,6 @@ private fun AppRoute.settingsKey(): String = when (this) {
     AppRoute.About -> "about"
     AppRoute.DeepLinks -> "deep-links"
     AppRoute.Ping -> "ping"
+    AppRoute.BackgroundActivity -> "background"
     else -> ""
 }
