@@ -202,6 +202,13 @@ private fun ImportControls(
                 )
             } else {
                 Text(text = stringResource(R.string.import_summary, state.draft.preview.servers.size, state.draft.preview.skipped))
+                if (state.isSubscriptionUpdate) {
+                    Text(
+                        text = stringResource(id = R.string.import_existing_subscription),
+                        style = VpnTheme.typography.caption,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 state.draft.preview.subscription?.let {
                     SubscriptionExpiry(
                         expiresAt = it.expiresAtNotNull,
@@ -275,7 +282,15 @@ private fun ImportControls(
                     enabled = !state.draft.busy && state.draft.request.input.isNotBlank() &&
                         (!state.draft.saveWorkingOnly || state.draft.workingCount > 0),
                 ) {
-                    Text(text = stringResource(id = if (state.draft.preview == null) R.string.import_preview else R.string.save))
+                    Text(
+                        text = stringResource(
+                            id = when {
+                                state.draft.preview == null -> R.string.import_preview
+                                state.isSubscriptionUpdate -> R.string.import_refresh
+                                else -> R.string.save
+                            },
+                        ),
+                    )
                 }
             }
     }

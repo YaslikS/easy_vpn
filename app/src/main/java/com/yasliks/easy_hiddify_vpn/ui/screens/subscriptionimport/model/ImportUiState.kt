@@ -7,4 +7,9 @@ import kotlinx.collections.immutable.persistentListOf
 internal data class ImportUiState(
     val draft: ImportState? = null,
     val subscriptions: ImmutableList<Subscription> = persistentListOf(),
-)
+) {
+    val isSubscriptionUpdate: Boolean
+        get() = draft?.preview?.subscription?.url?.let { url ->
+            subscriptions.any { it.url == url }
+        } == true
+}

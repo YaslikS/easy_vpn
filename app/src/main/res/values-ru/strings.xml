@@ -1,4 +1,5 @@
 <resources>
+    <string name="import_existing_subscription">Подписка уже добавлена. Подтвердите обновление списка серверов.</string>
     <string name="ping_settings">Пинг</string>
     <string name="ping_proxy_test">Задержка через прокси</string>
     <string name="ping_url">URL теста</string>

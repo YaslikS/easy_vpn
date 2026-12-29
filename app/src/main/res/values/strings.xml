@@ -1,4 +1,5 @@
 <resources>
+    <string name="import_existing_subscription">This subscription is already saved. Confirm to update its server list.</string>
     <string name="ping_settings">Ping</string>
     <string name="ping_proxy_test">Latency through the proxy</string>
     <string name="ping_url">Test URL</string>
