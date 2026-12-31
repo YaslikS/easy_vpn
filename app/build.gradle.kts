@@ -227,10 +227,10 @@ val releaseSigningIssue: String? = when {
 val ideSigningInjected = project.hasProperty("android.injected.signing.store.file")
 val releaseSigningAvailable = releaseSigningIssue == null || ideSigningInjected
 
-val hiddifyMigrationAar = providers.gradleProperty("hiddifyMigrationAar")
+val hiddifyMigrationTests = providers.gradleProperty("hiddifyMigrationTests").isPresent
 
 android {
-    if (hiddifyMigrationAar.isPresent) {
+    if (hiddifyMigrationTests) {
         sourceSets.named("androidTest") {
             kotlin.srcDir("src/hiddifyMigrationAndroidTest/kotlin")
         }
@@ -387,8 +387,7 @@ kotlin {
 }
 
 dependencies {
-    hiddifyMigrationAar.orNull?.let { aar ->
-        androidTestImplementation(files(aar))
+    if (hiddifyMigrationTests) {
         androidTestImplementation("io.grpc:grpc-okhttp:1.76.0")
         androidTestImplementation("io.grpc:grpc-stub:1.76.0")
         androidTestImplementation(libs.protobuf.javalite)

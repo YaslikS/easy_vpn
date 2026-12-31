@@ -30,8 +30,7 @@ internal object DataProviders {
     fun provideVpnCoreVersions(sdk: EasyHiddify): VpnCoreVersions = object : VpnCoreVersions {
         override val hiddifySdk: String get() = BuildConfig.HIDDIFY_SDK_REVISION
         override val singBoxSdk: String get() = BuildConfig.SING_BOX_SDK_REVISION
-        // Upstream release of the bundled AAR introduced by easy_hiddify_lib commit 2182983.
-        override val hiddifyCoreRelease: String get() = "5.5.5"
+        override val hiddifyCoreRelease: String get() = EasyHiddify.CORE_VERSION
         override val hiddify: String get() = sdk.coreVersion
         override val singBox: String get() = SingBox.CORE_VERSION
     }
