@@ -1,5 +1,6 @@
 package com.yasliks.easy_hiddify_vpn.data.vpn
 
+import android.util.Log
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -117,7 +118,10 @@ internal class VpnStarter @Inject constructor(
                     }
                     true
                 }
-                if (stopped != true) return StartVpnResult.Failed
+                if (stopped != true) {
+                    Log.w("EasyVpnStart", "Timed out waiting for the active VPN to stop before replacement")
+                    return StartVpnResult.Failed
+                }
             }
             if (hiddify.state.connectionState.value.isTransitioning ||
                 singBox.active || useSingBox && hiddify.state.connected.value
@@ -166,7 +170,8 @@ internal class VpnStarter @Inject constructor(
             return result
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: RuntimeException) {
+        } catch (failure: RuntimeException) {
+            Log.e("EasyVpnStart", "VPN start failed unexpectedly (${failure.javaClass.simpleName})")
             return StartVpnResult.Failed
         } finally {
             startLock.unlock()
@@ -179,8 +184,8 @@ internal class VpnStarter @Inject constructor(
                 measureLatency.measureServerGroup(subscriptionUrl = subscriptionUrl)
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
-                // Latency measurement is optional and does not affect the VPN connection.
+            } catch (failure: Exception) {
+                Log.w("EasyVpnStart", "Connection-time latency check failed (${failure.javaClass.simpleName})")
             }
         }
         connectionProbe.getAndSet(job)?.cancel()

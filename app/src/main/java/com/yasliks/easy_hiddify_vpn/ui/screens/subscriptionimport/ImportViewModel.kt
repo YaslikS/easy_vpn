@@ -1,5 +1,6 @@
 package com.yasliks.easy_hiddify_vpn.ui.screens.subscriptionimport
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yasliks.business.subscriptions.SubscriptionImport
@@ -82,7 +83,7 @@ internal class ImportViewModel @Inject constructor(
             }
             is ImportEvent.Refresh -> refreshSubscription(url = event.url)
             is ImportEvent.RefreshAll -> refreshSubscriptions(urls = event.urls)
-            is ImportEvent.Delete -> perform { current ->
+            is ImportEvent.Delete -> perform(stage = "delete subscription") { current ->
                 subscriptionImport.delete(url = event.url)
                 current
             }
@@ -133,7 +134,7 @@ internal class ImportViewModel @Inject constructor(
 
     private fun preview() {
         val request = _state.value?.request ?: return
-        perform(canCancel = request.isSubscription) { draft ->
+        perform(stage = "download or parse preview", canCancel = request.isSubscription) { draft ->
             val pending = if (autoPreviewQueue) subscriptionRepository.getPendingPreview(url = request.input) else null
             draft.copy(preview = pending ?: subscriptionImport.preview(request = request))
         }
@@ -153,7 +154,7 @@ internal class ImportViewModel @Inject constructor(
     private fun ping() {
         val preview = _state.value?.preview ?: return
         if (preview.subscription == null) return
-        perform(canCancel = true, pinging = true) { draft ->
+        perform(stage = "check preview latency", canCancel = true, pinging = true) { draft ->
             var results = persistentMapOf<String, Long>()
             val (json, links) = preview.servers.map { it.config }
                 .partition { it.trimStart().startsWith(char = '{') }
@@ -172,7 +173,7 @@ internal class ImportViewModel @Inject constructor(
 
     private fun save() {
         if (_state.value?.let { it.saveWorkingOnly && it.workingCount == 0 } == true) return
-        perform(onSuccess = {
+        perform(stage = "save confirmed preview", onSuccess = {
             if (_state.value == null) autoPreviewQueue = false
             if (autoPreviewQueue) preview()
         }) { current ->
@@ -217,13 +218,15 @@ internal class ImportViewModel @Inject constructor(
                 subscriptionImport.delete(url = url)
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
+            } catch (failure: Exception) {
+                Log.w("EasyVpnImport", "Could not delete subscription (${failure.javaClass.simpleName})")
                 _deleteFailures.trySend(Unit)
             }
         }
     }
 
     private fun perform(
+        stage: String,
         canCancel: Boolean = false,
         pinging: Boolean = false,
         onSuccess: () -> Unit = {},
@@ -251,12 +254,14 @@ internal class ImportViewModel @Inject constructor(
                 throw cancelled
             } catch (_: SocketTimeoutException) {
                 ensureActive()
+                Log.w("EasyVpnImport", "Timed out: $stage (${draft.request.kind})")
                 _state.value = draft.copy(
                     error = ImportError.TIMEOUT,
                     latency = if (pinging) _state.value?.latency else draft.latency,
                 )
-            } catch (_: Exception) {
+            } catch (failure: Exception) {
                 ensureActive()
+                Log.w("EasyVpnImport", "Failed to $stage (${draft.request.kind}, ${failure.javaClass.simpleName})")
                 _state.value = draft.copy(
                     error = ImportError.FAILED,
                     latency = if (pinging) _state.value?.latency else draft.latency,

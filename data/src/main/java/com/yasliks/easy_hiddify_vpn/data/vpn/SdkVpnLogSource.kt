@@ -20,9 +20,9 @@ internal class SdkVpnLogSource @Inject constructor(
             VpnLogEntry(
                 id = log.id,
                 severity = when (log.level) {
-                    4 -> VpnLogEntry.Severity.ERROR
                     3 -> VpnLogEntry.Severity.WARNING
-                    else -> VpnLogEntry.Severity.INFO
+                    in 0..2 -> VpnLogEntry.Severity.INFO
+                    else -> VpnLogEntry.Severity.ERROR
                 },
                 message = log.message,
             )

@@ -2,6 +2,7 @@ package com.yasliks.easy_hiddify_vpn.ui.screens.subscription
 
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -81,7 +82,13 @@ internal class SubscriptionRefreshWorker(
             Result.success()
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            if (runAttemptCount == 0 || runAttemptCount == 3) {
+                Log.w(
+                    "EasyVpnRefresh",
+                    "Background subscription check will retry (attempt ${runAttemptCount + 1}, ${failure.javaClass.simpleName})",
+                )
+            }
             Result.retry()
         }
     }
