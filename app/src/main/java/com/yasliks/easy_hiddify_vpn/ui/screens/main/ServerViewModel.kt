@@ -8,6 +8,7 @@ import com.yasliks.business.servers.SavedServer
 import com.yasliks.business.servers.ServerPreferences
 import com.yasliks.business.servers.ServerRepository
 import com.yasliks.business.servers.resolveSelectedServerId
+import com.yasliks.business.settings.SettingsRepository
 import com.yasliks.business.subscriptions.SubscriptionImport
 import com.yasliks.business.subscriptions.domain.SubscriptionAutoConnect
 import com.yasliks.business.servers.declaresInsecureTls
@@ -31,7 +32,9 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -47,6 +50,7 @@ class ServerViewModel @Inject constructor(
     private val measureLatency: MeasureServerLatency,
     private val startSubscriptionServer: StartSubscriptionServer,
     private val subscriptionImport: SubscriptionImport,
+    settings: SettingsRepository,
 ) : ViewModel() {
 
     private val startFeedback = Channel<StartVpnResult>(capacity = Channel.BUFFERED)
@@ -106,11 +110,19 @@ class ServerViewModel @Inject constructor(
         mainState.copy(subscriptions = subscriptions)
     }.combine(flow = vpn.traffic) { mainState, traffic ->
         mainState.copy(traffic = traffic)
+    }.combine(
+        flow = settings.settings.map { it.simpleSettingsMode }.distinctUntilChanged(),
+    ) { mainState, simpleMode ->
+        mainState.copy(simpleMode = simpleMode)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000),
         initialValue = vpn.currentStatus().toUiState(),
     )
+
+    internal suspend fun selectServer(serverId: Int) {
+        preferences.updateSelectedServer { serverId }
+    }
 
     private fun VpnStatus.toUiState() = MainUiState(
         connected = connected,

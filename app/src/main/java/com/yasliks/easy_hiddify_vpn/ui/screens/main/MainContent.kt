@@ -32,8 +32,10 @@ import kotlin.math.hypot
 internal fun MainContent(
     state: MainUiState,
     onOpenManualSettings: () -> Unit,
+    onChooseServer: () -> Unit,
     onEvent: (MainEvent) -> Unit,
 ) {
+    val simpleMode = state.simpleMode ?: return
     val displayedServerName = remember(
         state.connected,
         state.serviceActiveServerName,
@@ -111,7 +113,16 @@ internal fun MainContent(
                     .statusBarsPadding()
                     .padding(horizontal = 16.dp)
             ) {
-                MainScreenLayout(
+                if (simpleMode) {
+                    SimpleHome(
+                        state = state,
+                        serverName = displayedServerName,
+                        onToggle = { onEvent(MainEvent.ToggleVpn) },
+                        onButtonPositioned = { buttonCenterInRoot = it },
+                        onChooseServer = onChooseServer,
+                        onImport = { onEvent(MainEvent.Import) },
+                    )
+                } else MainScreenLayout(
                     isLandscape = isLandscape,
                     controls = {
                         VpnControlPanel(

@@ -39,6 +39,7 @@ internal fun VpnControlPanel(
     onToggle: () -> Unit,
     onButtonPositioned: (Offset) -> Unit,
     modifier: Modifier = Modifier,
+    centered: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val containerColor by animateColorAsState(
@@ -61,7 +62,7 @@ internal fun VpnControlPanel(
             ),
         ) {
             VpnControlLayout(
-                compact = maxWidth < 248.dp,
+                compact = centered || maxWidth < 248.dp,
                 details = { compact ->
                     VpnConnectionDetails(
                         isConnected = isConnected,

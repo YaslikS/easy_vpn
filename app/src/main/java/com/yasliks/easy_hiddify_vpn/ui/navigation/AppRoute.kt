@@ -53,4 +53,10 @@ internal sealed interface AppRoute {
 
     @Serializable
     data object ManualServerSettings : AppRoute
+
+    @Serializable
+    data object SimpleServerGroups : AppRoute
+
+    @Serializable
+    data class SimpleServers(val subscriptionUrl: String? = null) : AppRoute
 }

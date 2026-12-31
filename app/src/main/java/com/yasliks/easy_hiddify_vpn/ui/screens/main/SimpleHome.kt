@@ -1,0 +1,67 @@
+package com.yasliks.easy_hiddify_vpn.ui.screens.main
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.yasliks.easy_hiddify_vpn.R
+import com.yasliks.easy_hiddify_vpn.ui.screens.main.components.VpnControlPanel
+import com.yasliks.easy_hiddify_vpn.ui.screens.main.model.MainUiState
+import com.yasliks.easy_hiddify_vpn.uikit.components.useSideBySideLayout
+
+@Composable
+internal fun SimpleHome(
+    state: MainUiState,
+    serverName: String?,
+    onToggle: () -> Unit,
+    onButtonPositioned: (Offset) -> Unit,
+    onChooseServer: () -> Unit,
+    onImport: () -> Unit,
+) {
+    val wide = useSideBySideLayout()
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Column(
+            modifier = Modifier.widthIn(max = 440.dp)
+                .fillMaxWidth()
+                .verticalScroll(state = rememberScrollState())
+                .heightIn(min = maxHeight)
+                .padding(vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(
+                space = 16.dp,
+                alignment = Alignment.CenterVertically,
+            ),
+        ) {
+            VpnControlPanel(
+                isConnected = state.connected,
+                connectionState = state.connectionState,
+                serverName = serverName,
+                onToggle = if (!state.connected && state.servers.isEmpty() &&
+                    !state.connectionState.isTransitioning
+                ) onImport else onToggle,
+                onButtonPositioned = onButtonPositioned,
+                centered = !wide,
+            )
+            if (state.servers.isNotEmpty()) {
+                OutlinedButton(
+                    onClick = onChooseServer,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(text = stringResource(id = R.string.simple_choose_server))
+                }
+            }
+            TextButton(onClick = onImport) {
+                Text(text = stringResource(id = R.string.simple_add_link))
+            }
+        }
+    }
+}

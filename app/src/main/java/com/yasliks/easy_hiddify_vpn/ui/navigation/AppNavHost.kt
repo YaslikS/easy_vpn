@@ -29,6 +29,7 @@ import com.yasliks.business.subscriptions.domain.ImportRequest
 import com.yasliks.easy_hiddify_vpn.ui.screens.apps.AppsRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.logs.LogRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.main.MainRoute
+import com.yasliks.easy_hiddify_vpn.ui.screens.main.SimpleServerPicker
 import com.yasliks.easy_hiddify_vpn.ui.screens.manualservers.ManualServersRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.about.AboutRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.routing.RoutingRulesRoute
@@ -116,6 +117,35 @@ internal fun AppNavHost(
                 onOpenManualSettings = {
                     navController.navigate(route = AppRoute.ManualServerSettings)
                 },
+                onChooseServer = {
+                    navController.navigate(route = AppRoute.SimpleServerGroups) { launchSingleTop = true }
+                },
+            )
+        }
+        composable<AppRoute.SimpleServerGroups> { entry ->
+            val mainEntry = remember(entry) { navController.getBackStackEntry<AppRoute.Main>() }
+            SimpleServerPicker(
+                viewModel = hiltViewModel(viewModelStoreOwner = mainEntry),
+                showGroups = true,
+                subscriptionUrl = null,
+                onOpenGroup = { url ->
+                    navController.navigate(route = AppRoute.SimpleServers(subscriptionUrl = url)) {
+                        launchSingleTop = true
+                    }
+                },
+                onBack = { navController.popBackStack() },
+                onFinish = { navController.popBackStack<AppRoute.Main>(inclusive = false) },
+            )
+        }
+        composable<AppRoute.SimpleServers> { entry ->
+            val mainEntry = remember(entry) { navController.getBackStackEntry<AppRoute.Main>() }
+            SimpleServerPicker(
+                viewModel = hiltViewModel(viewModelStoreOwner = mainEntry),
+                showGroups = false,
+                subscriptionUrl = entry.toRoute<AppRoute.SimpleServers>().subscriptionUrl,
+                onOpenGroup = {},
+                onBack = { navController.popBackStack() },
+                onFinish = { navController.popBackStack<AppRoute.Main>(inclusive = false) },
             )
         }
         composable<AppRoute.Apps> {
@@ -228,7 +258,8 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.closesSettingsDeta
             targetState.destination.hasRoute<AppRoute.Main>())
 
 internal fun NavDestination.isMainDetail(): Boolean =
-    hasRoute<AppRoute.SubscriptionSettings>() || hasRoute<AppRoute.ManualServerSettings>()
+    hasRoute<AppRoute.SubscriptionSettings>() || hasRoute<AppRoute.ManualServerSettings>() ||
+        hasRoute<AppRoute.SimpleServerGroups>() || hasRoute<AppRoute.SimpleServers>()
 
 private fun NavDestination.isSettingsDetail(): Boolean =
     hasRoute<AppRoute.Dns>() || hasRoute<AppRoute.Logs>() || hasRoute<AppRoute.RoutingRules>() ||

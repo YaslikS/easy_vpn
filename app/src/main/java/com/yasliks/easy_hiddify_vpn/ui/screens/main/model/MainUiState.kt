@@ -24,6 +24,7 @@ internal data class MainUiState(
     val manualSettings: com.yasliks.business.servers.ManualServerSettings =
         com.yasliks.business.servers.ManualServerSettings(),
     val traffic: VpnTraffic,
+    val simpleMode: Boolean? = null,
 ) {
     val activeServerId: Int?
         get() = if (connected) serviceActiveServerId ?: selectedServerId.takeIf { it != 0 } else null

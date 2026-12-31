@@ -1,4 +1,8 @@
 <resources>
+    <string name="simple_choose_server">Выбрать сервер</string>
+    <string name="simple_add_link">Добавить ссылку</string>
+    <string name="simple_manual_servers">Добавленные серверы</string>
+    <string name="simple_server_next_connection">Выбранный сервер будет использован при следующем подключении.</string>
     <string name="settings_switch_to_simple">Перейти в простой режим</string>
     <string name="settings_switch_to_advanced">Перейти в продвинутый режим</string>
     <string name="apps_installed_only">Установленные</string>

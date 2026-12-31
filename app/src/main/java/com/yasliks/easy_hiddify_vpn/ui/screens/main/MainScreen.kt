@@ -31,6 +31,7 @@ internal fun MainRoute(
     onDeleteSubscription: (String) -> Unit,
     onOpenSubscription: (String) -> Unit,
     onOpenManualSettings: () -> Unit,
+    onChooseServer: () -> Unit,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -120,6 +121,7 @@ internal fun MainRoute(
     MainContent(
         state = state,
         onOpenManualSettings = onOpenManualSettings,
+        onChooseServer = onChooseServer,
         onEvent = { event ->
             when (val action = serverViewModel.onEvent(event = event)) {
                 is MainAction.RequestConnection -> requestPermissions(action)
