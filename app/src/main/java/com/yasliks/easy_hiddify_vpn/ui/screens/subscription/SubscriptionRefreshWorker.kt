@@ -20,6 +20,7 @@ import com.yasliks.business.subscriptions.SubscriptionImport
 import com.yasliks.business.subscriptions.SubscriptionRepository
 import com.yasliks.business.subscriptions.domain.ImportKind
 import com.yasliks.business.subscriptions.domain.ImportRequest
+import com.yasliks.business.settings.SettingsRepository
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -29,13 +30,21 @@ import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+private const val SIMPLE_REFRESH_HOURS = 24
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 internal interface SubscriptionWorkerEntryPoint {
     fun subscriptions(): SubscriptionRepository
     fun subscriptionImport(): SubscriptionImport
+    fun settings(): SettingsRepository
 }
 
 internal class SubscriptionRefreshWorker(
@@ -49,18 +58,23 @@ internal class SubscriptionRefreshWorker(
             SubscriptionWorkerEntryPoint::class.java,
         )
         val repository = entry.subscriptions()
-        if (repository.observeSubscriptions().first().none { it.url == url && it.autoRefreshHours > 0 }) {
+        val settings = entry.settings()
+        val subscription = repository.observeSubscriptions().first().firstOrNull { it.url == url }
+            ?: return Result.success()
+        val simpleMode = settings.settings.first().simpleSettingsMode
+        if (!simpleMode && subscription.autoRefreshHours == 0) {
             return Result.success()
         }
         return try {
             val preview = entry.subscriptionImport().preview(
                 request = ImportRequest(input = url, kind = ImportKind.SUBSCRIPTION),
             )
+            val currentMode = settings.settings.first().simpleSettingsMode
             val current = repository.observeSubscriptions().first()
-                .firstOrNull { it.url == url && it.autoRefreshHours > 0 }
+                .firstOrNull { it.url == url && (currentMode || it.autoRefreshHours > 0) }
             if (current != null && repository.getPendingPreview(url = url) != preview) {
                 repository.storePendingPreview(url = url, preview = preview)
-                if (current.notifyOnRefresh) {
+                if (currentMode || current.notifyOnRefresh) {
                     notifyPreviewReady(url = url, title = current.displayTitle)
                 }
             }
@@ -115,8 +129,27 @@ internal class SubscriptionRefreshWorker(
 
 internal class SubscriptionRefreshScheduler @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val subscriptions: SubscriptionRepository,
+    private val settings: SettingsRepository,
 ) {
-    fun schedule(
+    fun start() {
+        CoroutineScope(Dispatchers.IO).launch {
+            var scheduled = emptyMap<String, Int>()
+            combine(subscriptions.observeSubscriptions(), settings.settings) { subscriptions, settings ->
+                subscriptions.associate { subscription ->
+                    subscription.url to if (settings.simpleSettingsMode) SIMPLE_REFRESH_HOURS else subscription.autoRefreshHours
+                }
+            }.distinctUntilChanged().collect { requested ->
+                for (url in scheduled.keys - requested.keys) schedule(url = url, hours = 0)
+                for ((url, hours) in requested) {
+                    if (scheduled[url] != hours) schedule(url = url, hours = hours)
+                }
+                scheduled = requested
+            }
+        }
+    }
+
+    private fun schedule(
         url: String,
         hours: Int,
     ) {

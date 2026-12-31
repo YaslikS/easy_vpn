@@ -120,6 +120,7 @@ internal fun AppNavHost(
                 onChooseServer = {
                     navController.navigate(route = AppRoute.SimpleServerGroups) { launchSingleTop = true }
                 },
+                onReviewUpdates = { urls -> importViewModel.onEvent(event = ImportEvent.RefreshAll(urls = urls)) },
             )
         }
         composable<AppRoute.SimpleServerGroups> { entry ->

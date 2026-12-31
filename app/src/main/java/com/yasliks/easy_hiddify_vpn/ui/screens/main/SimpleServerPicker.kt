@@ -52,11 +52,20 @@ internal fun SimpleServerPicker(
         },
         actions = {
             if (state.subscriptions.isNotEmpty()) {
-                IconButton(onClick = { onRefreshAll(state.subscriptions.map { it.url }) }) {
-                    Icon(
-                        imageVector = Icons.Default.Refresh,
-                        contentDescription = stringResource(id = R.string.refresh_subscriptions),
-                    )
+                IconButton(onClick = {
+                    onRefreshAll(state.subscriptions.sortedByDescending { it.hasPendingPreview }.map { it.url })
+                }) {
+                    val hasPending = state.subscriptions.any { it.hasPendingPreview }
+                    BadgedBox(badge = { if (hasPending) Badge() }) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = stringResource(id = if (hasPending) {
+                                R.string.subscription_notification_title
+                            } else {
+                                R.string.refresh_subscriptions
+                            }),
+                        )
+                    }
                 }
             }
             if (state.servers.isNotEmpty()) {

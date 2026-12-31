@@ -32,6 +32,7 @@ internal fun MainRoute(
     onOpenSubscription: (String) -> Unit,
     onOpenManualSettings: () -> Unit,
     onChooseServer: () -> Unit,
+    onReviewUpdates: (List<String>) -> Unit,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -122,6 +123,9 @@ internal fun MainRoute(
         state = state,
         onOpenManualSettings = onOpenManualSettings,
         onChooseServer = onChooseServer,
+        onReviewUpdates = {
+            onReviewUpdates(state.subscriptions.filter { it.hasPendingPreview }.map { it.url })
+        },
         onEvent = { event ->
             when (val action = serverViewModel.onEvent(event = event)) {
                 is MainAction.RequestConnection -> requestPermissions(action)

@@ -27,6 +27,7 @@ internal fun SimpleHome(
     onToggle: () -> Unit,
     onButtonPositioned: (Offset) -> Unit,
     onChooseServer: () -> Unit,
+    onReviewUpdates: () -> Unit,
     onImport: () -> Unit,
     onAddServer: () -> Unit,
 ) {
@@ -68,6 +69,14 @@ internal fun SimpleHome(
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = buttonContentColor),
                 ) {
                     Text(text = stringResource(id = R.string.simple_choose_server))
+                }
+            }
+            if (state.subscriptions.any { it.hasPendingPreview }) {
+                TextButton(
+                    onClick = onReviewUpdates,
+                    colors = ButtonDefaults.textButtonColors(contentColor = buttonContentColor),
+                ) {
+                    Text(text = stringResource(id = R.string.subscription_notification_title))
                 }
             }
             ServerAddMenu(

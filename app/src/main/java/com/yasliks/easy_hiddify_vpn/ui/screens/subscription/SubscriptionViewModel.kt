@@ -34,7 +34,6 @@ internal class SubscriptionViewModel @Inject constructor(
     private val servers: ServerRepository,
     private val preferences: ServerPreferences,
     private val deleteServer: DeleteServer,
-    private val scheduler: SubscriptionRefreshScheduler,
 ) : ViewModel() {
     private val openedSubscriptions = mutableSetOf<String>()
 
@@ -131,7 +130,6 @@ internal class SubscriptionViewModel @Inject constructor(
     ) {
         viewModelScope.launch {
             subscriptions.setAutoRefreshHours(url = url, hours = hours)
-            scheduler.schedule(url = url, hours = hours)
         }
     }
 

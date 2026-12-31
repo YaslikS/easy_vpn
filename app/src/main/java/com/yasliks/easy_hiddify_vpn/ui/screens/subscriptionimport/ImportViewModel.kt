@@ -34,6 +34,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 internal class ImportViewModel @Inject constructor(
     private val subscriptionImport: SubscriptionImport,
+    private val subscriptionRepository: com.yasliks.business.subscriptions.SubscriptionRepository,
     private val probe: LatencyProbe,
 ) : ViewModel() {
     private val _state = MutableStateFlow<ImportState?>(null)
@@ -133,7 +134,8 @@ internal class ImportViewModel @Inject constructor(
     private fun preview() {
         val request = _state.value?.request ?: return
         perform(canCancel = request.isSubscription) { draft ->
-            draft.copy(preview = subscriptionImport.preview(request = request))
+            val pending = if (autoPreviewQueue) subscriptionRepository.getPendingPreview(url = request.input) else null
+            draft.copy(preview = pending ?: subscriptionImport.preview(request = request))
         }
     }
 

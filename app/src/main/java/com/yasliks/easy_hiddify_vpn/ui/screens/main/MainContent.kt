@@ -33,6 +33,7 @@ internal fun MainContent(
     state: MainUiState,
     onOpenManualSettings: () -> Unit,
     onChooseServer: () -> Unit,
+    onReviewUpdates: () -> Unit,
     onEvent: (MainEvent) -> Unit,
 ) {
     val simpleMode = state.simpleMode ?: return
@@ -122,6 +123,7 @@ internal fun MainContent(
                         onToggle = { onEvent(MainEvent.ToggleVpn) },
                         onButtonPositioned = { buttonCenterInRoot = it },
                         onChooseServer = onChooseServer,
+                        onReviewUpdates = onReviewUpdates,
                         onImport = { onEvent(MainEvent.Import) },
                         onAddServer = { onEvent(MainEvent.Edit()) },
                     )
