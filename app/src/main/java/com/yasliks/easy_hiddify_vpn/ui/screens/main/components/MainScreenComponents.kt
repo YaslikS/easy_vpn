@@ -246,6 +246,7 @@ internal fun ServersListSection(
     onDeleteClick: (SavedServer) -> Unit,
     modifier: Modifier = Modifier,
     showSettings: Boolean = true,
+    useConnectedColors: Boolean = isConnected,
 ) {
     val groups = remember(servers) {
         servers.groupBy { it.subscriptionUrlNotNull }.entries
@@ -292,14 +293,14 @@ internal fun ServersListSection(
                     if (groupIndex > 0 && groups[groupIndex - 1].key in collapsedGroups) {
                         BaseHorizontalDivider(
                             modifier = Modifier.padding(horizontal = 8.dp),
-                            color = if (isConnected) VpnTheme.colors.onConnectedSurface.copy(alpha = 0.55f)
+                            color = if (useConnectedColors) VpnTheme.colors.onConnectedSurface.copy(alpha = 0.55f)
                             else MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
                             thickness = 1f,
                         )
                     }
                     SwipeActionRow(
                         primaryActionEnabled = showSettings,
-                        isConnected = isConnected,
+                        isConnected = useConnectedColors,
                         primaryActionIcon = Icons.Default.Settings,
                         onPrimaryAction = {
                             if (url.isEmpty()) onOpenManualSettings() else onOpenSubscription(url)
@@ -321,7 +322,7 @@ internal fun ServersListSection(
                             traffic = trafficByUrl[url],
                             now = if (url in expirationByUrl) now else 0L,
                             expanded = expanded,
-                            isConnected = isConnected,
+                            isConnected = useConnectedColors,
                             onToggle = if (canCollapse) ({ onToggleGroup(groupKey) }) else null,
                             onRefresh = { onRefreshSubscription(url) },
                             onAutoSelect = if (url.isNotEmpty()) ({ onConnectFastest(url) }) else onPingManualServers,
@@ -347,7 +348,7 @@ internal fun ServersListSection(
                             fadeOutSpec = tween(durationMillis = 150),
                         )
                         .listPanel(
-                            color = if (isConnected) VpnTheme.colors.onConnectedSurface.copy(alpha = 0.05f)
+                            color = if (useConnectedColors) VpnTheme.colors.onConnectedSurface.copy(alpha = 0.05f)
                             else MaterialTheme.colorScheme.listPanelColor,
                             shape = RoundedCornerShape(
                                 topStart = if (index == 0) 16.dp else 0.dp,
@@ -362,7 +363,7 @@ internal fun ServersListSection(
                         isPinging = server.id in pingingServerIds,
                         isSelected = server.id == effectiveSelectedId,
                         isCurrentConnected = isConnected && activeServerId == server.id,
-                        isVpnActive = isConnected,
+                        isVpnActive = useConnectedColors,
                         hideSettings = !showSettings || subscriptions.any {
                             it.url == server.subscriptionUrlNotNull && it.hideServerSettings
                         },

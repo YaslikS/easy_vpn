@@ -42,7 +42,8 @@ internal fun AppContent(
 
     EasyHiddifyVpnTheme(isConnected = state.isConnected) {
         SystemBarsManager(
-            isMainScreen = activeTab == AppRoute.Main,
+            isMainScreen = activeTab == AppRoute.Main &&
+                destination?.hasRoute<AppRoute.SimpleServerGroups>() != true,
             isConnected = state.isConnected,
         )
         ImportRoute(viewModel = importViewModel)

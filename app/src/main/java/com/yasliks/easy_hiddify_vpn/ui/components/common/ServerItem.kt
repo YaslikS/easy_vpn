@@ -83,7 +83,8 @@ internal fun ServerItem(
         enabled = actions != null,
         primaryActionEnabled = !isCurrentConnected && !hideSettings,
         backgroundColor = when {
-            isCurrentConnected -> VpnTheme.colors.onConnectedSurface.copy(alpha = 0.18f)
+            isCurrentConnected && isVpnActive -> VpnTheme.colors.onConnectedSurface.copy(alpha = 0.18f)
+            isCurrentConnected -> colors.primary.copy(alpha = 0.18f)
             isSelected && isVpnActive -> VpnTheme.colors.onConnectedSurface.copy(alpha = 0.1f)
             isSelected -> colors.primary.copy(alpha = 0.15f)
             else -> Color.Transparent
@@ -171,7 +172,8 @@ private fun ServerAvatar(
             .clip(CircleShape)
             .background(
                 when {
-                    isCurrentConnected -> VpnTheme.colors.onConnectedSurface
+                    isCurrentConnected && isVpnActive -> VpnTheme.colors.onConnectedSurface
+                    isCurrentConnected -> colors.primary
                     isSelected && isVpnActive -> VpnTheme.colors.onConnectedSurface.copy(alpha = 0.3f)
                     isSelected -> colors.primary
                     isVpnActive -> VpnTheme.colors.onConnectedSurface.copy(alpha = 0.15f)
@@ -185,7 +187,8 @@ private fun ServerAvatar(
             style = VpnTheme.typography.itemTitle,
 
             color = when {
-                isCurrentConnected -> VpnTheme.colors.connectedSurface
+                isCurrentConnected && isVpnActive -> VpnTheme.colors.connectedSurface
+                isCurrentConnected -> colors.onPrimary
                 isSelected && isVpnActive -> VpnTheme.colors.onConnectedSurface
                 isSelected -> colors.onPrimary
                 isVpnActive -> VpnTheme.colors.onConnectedSurface.copy(alpha = 0.7f)
@@ -214,7 +217,8 @@ private fun ServerItemTitle(
             Text(
                 text = stringResource(id = if (isCurrentConnected) R.string.connected else R.string.selected_server),
                 color = when {
-                    isCurrentConnected -> VpnTheme.colors.onConnectedSurface
+                    isCurrentConnected && isVpnActive -> VpnTheme.colors.onConnectedSurface
+                    isCurrentConnected -> MaterialTheme.colorScheme.primary
                     isVpnActive -> VpnTheme.colors.onConnectedSurface.copy(alpha = 0.9f)
                     else -> MaterialTheme.colorScheme.primary
                 },

@@ -93,6 +93,7 @@ internal fun SimpleServerPicker(
                 effectiveSelectedId = state.selectedServerId,
                 activeServerId = state.activeServerId,
                 isConnected = state.connected,
+                useConnectedColors = false,
                 onEditClick = {},
                 onCopyClick = {},
                 onDeleteClick = { server -> viewModel.onEvent(event = MainEvent.Delete(server = server)) },
