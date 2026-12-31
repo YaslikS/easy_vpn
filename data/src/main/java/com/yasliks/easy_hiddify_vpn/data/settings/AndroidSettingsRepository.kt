@@ -89,6 +89,9 @@ internal class AndroidSettingsRepository @Inject constructor(
         enabled: Boolean,
     ) {
         when (setting) {
+            VpnSwitch.SIMPLE_SETTINGS_MODE -> store.updateData { current ->
+                current.toBuilder().setSimpleSettingsMode(enabled).build()
+            }
             VpnSwitch.AUTO_START -> store.updateData { current ->
                 current.toBuilder().setAutoStartVpn(enabled).build()
             }
@@ -192,6 +195,7 @@ internal class AndroidSettingsRepository @Inject constructor(
         autoStartVpn = stored.autoStartVpn,
         pingServersOnConnect = stored.pingServersOnConnect,
         pingSettings = stored.toPingSettings(),
+        simpleSettingsMode = stored.simpleSettingsMode,
         dns = vpn.dnsOptions.value.let { options ->
             DnsSettings(
                 remote = options.remote,

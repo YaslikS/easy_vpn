@@ -78,6 +78,12 @@ private fun ApplicationSettingsContent(
     ) { modifier, _ ->
         Column(modifier = modifier.verticalScroll(rememberScrollState()).padding(top = 12.dp)) {
             AppearanceSettings()
+            if (state.settings.simpleSettingsMode) {
+                ItemsGroup(title = stringResource(id = R.string.settings_group_app)) {
+                    AutoStartSwitch(checked = state.settings.autoStartVpn, onEvent = onEvent)
+                }
+                return@Column
+            }
             ItemsGroup(title = stringResource(id = R.string.settings_vpn_core)) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -104,12 +110,7 @@ private fun ApplicationSettingsContent(
                     }
                 }
                 BaseHorizontalDivider()
-                SettingSwitchItem(
-                    title = stringResource(id = R.string.settings_auto_start_title),
-                    subtitle = stringResource(id = R.string.settings_auto_start_subtitle),
-                    checked = state.settings.autoStartVpn,
-                    onCheckedChange = { onEvent(SettingsEvent.Toggle(setting = VpnSwitch.AUTO_START, enabled = it)) },
-                )
+                AutoStartSwitch(checked = state.settings.autoStartVpn, onEvent = onEvent)
             }
             ItemsGroup(title = stringResource(id = R.string.servers_subscription)) {
                 SettingSwitchItem(
@@ -159,6 +160,19 @@ private fun ApplicationSettingsContent(
             }
         }
     }
+}
+
+@Composable
+private fun AutoStartSwitch(
+    checked: Boolean,
+    onEvent: (SettingsEvent) -> Unit,
+) {
+    SettingSwitchItem(
+        title = stringResource(id = R.string.settings_auto_start_title),
+        subtitle = stringResource(id = R.string.settings_auto_start_subtitle),
+        checked = checked,
+        onCheckedChange = { onEvent(SettingsEvent.Toggle(setting = VpnSwitch.AUTO_START, enabled = it)) },
+    )
 }
 
 @Composable

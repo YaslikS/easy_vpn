@@ -1,6 +1,7 @@
 package com.yasliks.business.settings
 
 enum class VpnSwitch {
+    SIMPLE_SETTINGS_MODE,
     AUTO_START, PING_SERVERS_ON_CONNECT, BYPASS_LAN, STRICT_ROUTE, MUX, LOCAL_PROXY, AD_BLOCK, FAKE_IP, RESOLVE_DESTINATION,
     MIXED_CASE_SNI,
 }

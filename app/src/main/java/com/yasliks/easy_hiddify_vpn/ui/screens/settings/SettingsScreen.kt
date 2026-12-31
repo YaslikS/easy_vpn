@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.automirrored.filled.Input
 import androidx.compose.material.icons.filled.Route
@@ -33,6 +34,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yasliks.easy_hiddify_vpn.R
+import com.yasliks.business.settings.VpnSwitch
+import com.yasliks.easy_hiddify_vpn.ui.screens.settings.model.SettingsEvent
 import com.yasliks.easy_hiddify_vpn.ui.navigation.AppRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.about.AboutRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.routing.RoutingRulesRoute
@@ -68,6 +71,11 @@ internal fun SettingsRoute(
                     TopBar(title = stringResource(id = R.string.settings))
                     SettingsContent(
                         singBox = state.settings.vpnCore.isSingBox,
+                        simpleMode = state.settings.simpleSettingsMode,
+                        onModeChange = {
+                            selected = ""
+                            viewModel.onEvent(SettingsEvent.Toggle(setting = VpnSwitch.SIMPLE_SETTINGS_MODE, enabled = it))
+                        },
                         onOpen = { route -> selected = route.settingsKey() },
                         selected = selected,
                         modifier = Modifier.fillMaxSize(),
@@ -110,6 +118,10 @@ internal fun SettingsRoute(
         } else {
             SettingsContent(
                 singBox = state.settings.vpnCore.isSingBox,
+                simpleMode = state.settings.simpleSettingsMode,
+                onModeChange = {
+                    viewModel.onEvent(SettingsEvent.Toggle(setting = VpnSwitch.SIMPLE_SETTINGS_MODE, enabled = it))
+                },
                 onOpen = onOpen,
                 selected = "",
                 modifier = Modifier.fillMaxSize().padding(padding),
@@ -121,6 +133,8 @@ internal fun SettingsRoute(
 @Composable
 private fun SettingsContent(
     singBox: Boolean,
+    simpleMode: Boolean,
+    onModeChange: (Boolean) -> Unit,
     onOpen: (AppRoute) -> Unit,
     selected: String,
     modifier: Modifier,
@@ -133,50 +147,9 @@ private fun SettingsContent(
                 leadingIcon = Icons.Default.Settings,
                 selected = selected == "app" || selected == "logs",
             )
-            BaseHorizontalDivider()
-            SettingsLink(
-                label = stringResource(id = R.string.dns_settings),
-                onClick = { onOpen(AppRoute.Dns) },
-                leadingIcon = Icons.Default.Dns,
-                selected = selected == "dns",
-            )
-            BaseHorizontalDivider()
-            SettingsLink(
-                label = stringResource(id = R.string.settings_routing),
-                onClick = { onOpen(AppRoute.RoutingRules) },
-                leadingIcon = Icons.Default.Route,
-                selected = selected == "routing",
-            )
-            BaseHorizontalDivider()
-            SettingsLink(
-                label = stringResource(id = R.string.settings_inbound),
-                onClick = { onOpen(AppRoute.Inbound) },
-                leadingIcon = Icons.AutoMirrored.Filled.Input,
-                selected = selected == "inbound",
-            )
-            BaseHorizontalDivider()
-            SettingsLink(
-                label = stringResource(id = R.string.settings_tls),
-                onClick = { onOpen(AppRoute.Tls) },
-                leadingIcon = Icons.Default.Security,
-                selected = selected == "tls",
-            )
-            if (singBox) {
-                BaseHorizontalDivider()
-                SettingsLink(
-                    label = stringResource(id = R.string.singbox_tuning),
-                    onClick = { onOpen(AppRoute.SingBoxTuning) },
-                    leadingIcon = Icons.Default.Tune,
-                    selected = selected == "singbox",
-                )
+            if (!simpleMode) {
+                AdvancedSettingsLinks(singBox = singBox, onOpen = onOpen, selected = selected)
             }
-            BaseHorizontalDivider()
-            SettingsLink(
-                label = stringResource(id = R.string.settings_deep_links),
-                onClick = { onOpen(AppRoute.DeepLinks) },
-                leadingIcon = Icons.Default.Link,
-                selected = selected == "deep-links",
-            )
             BaseHorizontalDivider()
             SettingsLink(
                 label = stringResource(id = R.string.ping_settings),
@@ -198,8 +171,68 @@ private fun SettingsContent(
                 leadingIcon = Icons.Default.Info,
                 selected = selected == "about",
             )
+            BaseHorizontalDivider()
+            SettingsLink(
+                label = stringResource(
+                    id = if (simpleMode) R.string.settings_switch_to_advanced else R.string.settings_switch_to_simple,
+                ),
+                onClick = { onModeChange(!simpleMode) },
+                leadingIcon = Icons.Default.SwapHoriz,
+            )
         }
     }
+}
+
+@Composable
+private fun AdvancedSettingsLinks(
+    singBox: Boolean,
+    onOpen: (AppRoute) -> Unit,
+    selected: String,
+) {
+    BaseHorizontalDivider()
+    SettingsLink(
+        label = stringResource(id = R.string.dns_settings),
+        onClick = { onOpen(AppRoute.Dns) },
+        leadingIcon = Icons.Default.Dns,
+        selected = selected == "dns",
+    )
+    BaseHorizontalDivider()
+    SettingsLink(
+        label = stringResource(id = R.string.settings_routing),
+        onClick = { onOpen(AppRoute.RoutingRules) },
+        leadingIcon = Icons.Default.Route,
+        selected = selected == "routing",
+    )
+    BaseHorizontalDivider()
+    SettingsLink(
+        label = stringResource(id = R.string.settings_inbound),
+        onClick = { onOpen(AppRoute.Inbound) },
+        leadingIcon = Icons.AutoMirrored.Filled.Input,
+        selected = selected == "inbound",
+    )
+    BaseHorizontalDivider()
+    SettingsLink(
+        label = stringResource(id = R.string.settings_tls),
+        onClick = { onOpen(AppRoute.Tls) },
+        leadingIcon = Icons.Default.Security,
+        selected = selected == "tls",
+    )
+    if (singBox) {
+        BaseHorizontalDivider()
+        SettingsLink(
+            label = stringResource(id = R.string.singbox_tuning),
+            onClick = { onOpen(AppRoute.SingBoxTuning) },
+            leadingIcon = Icons.Default.Tune,
+            selected = selected == "singbox",
+        )
+    }
+    BaseHorizontalDivider()
+    SettingsLink(
+        label = stringResource(id = R.string.settings_deep_links),
+        onClick = { onOpen(AppRoute.DeepLinks) },
+        leadingIcon = Icons.Default.Link,
+        selected = selected == "deep-links",
+    )
 }
 
 private fun AppRoute.settingsKey(): String = when (this) {

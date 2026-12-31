@@ -17,6 +17,7 @@ message SettingsData {
   bool ping_servers_on_connect = 11;
   string ping_url = 12;
   int32 ping_timeout_seconds = 13;
+  bool simple_settings_mode = 14;
 
   enum BalancerStrategy {
     ROUND_ROBIN = 0;

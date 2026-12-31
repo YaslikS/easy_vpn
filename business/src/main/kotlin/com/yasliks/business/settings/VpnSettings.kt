@@ -27,4 +27,5 @@ data class VpnSettings(
     val singBoxTuning: SingBoxTuning = SingBoxTuning(),
     val pingServersOnConnect: Boolean = false,
     val pingSettings: PingSettings = PingSettings(),
+    val simpleSettingsMode: Boolean = false,
 )
