@@ -30,7 +30,8 @@ internal class AndroidAppsRepository @Inject constructor(
     override val routingSelection = combine(
         appsRepo.getAllFlow().onStart { installedApps.awaitInitialSync() },
         settings.data,
-    ) { apps, stored ->
+        installedApps.systemAppPackages,
+    ) { apps, stored, systemPackages ->
         val mode = stored.routingMode()
         val bypassed = stored.bypassedAppPackagesList.toSet()
         AppRoutingSelection(
@@ -46,6 +47,7 @@ internal class AndroidAppsRepository @Inject constructor(
                         AppRoutingMode.BYPASS_SELECTED -> app.packageName in bypassed
                     },
                     iconPath = app.iconPath,
+                    isSystem = app.packageName in systemPackages,
                 )
             }.toImmutableList(),
         )
@@ -81,15 +83,20 @@ internal class AndroidAppsRepository @Inject constructor(
         }
     }
 
-    override suspend fun toggleAll(mode: AppRoutingMode) = gate.update(isLocked = ::isSelectionLocked) {
+    override suspend fun toggleAll(
+        mode: AppRoutingMode,
+        includeSystem: Boolean,
+    ) = gate.update(isLocked = ::isSelectionLocked) {
         if (settings.data.first().routingMode() != mode) return@update
         when (mode) {
             AppRoutingMode.ALL -> Unit
-            AppRoutingMode.ONLY_SELECTED -> installedApps.toggleAll()
+            AppRoutingMode.ONLY_SELECTED -> installedApps.toggleAll(includeSystem = includeSystem)
             AppRoutingMode.BYPASS_SELECTED -> {
+                val systemPackages = installedApps.systemAppPackages.value
                 val packages = appsRepo.getAll().map { it.packageName }
+                    .filter { includeSystem || it !in systemPackages }.toSet()
                 if (packages.isNotEmpty()) {
-                    updateBypassedApps { if (it.containsAll(packages)) emptySet() else packages.toSet() }
+                    updateBypassedApps { if (it.containsAll(packages)) it - packages else it + packages }
                 }
             }
         }

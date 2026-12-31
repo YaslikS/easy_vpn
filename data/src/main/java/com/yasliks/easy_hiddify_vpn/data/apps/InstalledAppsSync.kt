@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
@@ -23,6 +24,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -38,6 +41,8 @@ class InstalledAppsSync @Inject constructor(
     private val appsRepo: AppsRepo,
 ) {
     private val appsMutex = Mutex()
+    private val systemPackages = MutableStateFlow<Set<String>>(emptySet())
+    internal val systemAppPackages = systemPackages.asStateFlow()
     private val appChanges = Channel<Unit>(capacity = Channel.CONFLATED)
     private val initialSync: Deferred<Unit>
     private val packageReceiver = object : BroadcastReceiver() {
@@ -101,10 +106,10 @@ class InstalledAppsSync @Inject constructor(
         }
     }
 
-    suspend fun toggleAll() {
+    suspend fun toggleAll(includeSystem: Boolean) {
         initialSync.await()
         appsMutex.withLock {
-            val apps = appsRepo.getAll()
+            val apps = appsRepo.getAll().filter { includeSystem || it.packageName !in systemPackages.value }
             if (apps.isEmpty()) return@withLock
             val select = !apps.all { it.isSelected }
             appsRepo.insert(items = apps.map { it.copy(isSelected = select) })
@@ -153,6 +158,9 @@ class InstalledAppsSync @Inject constructor(
             updated.takeUnless { it == savedApp }
         }
 
+        systemPackages.value = installedApps.filter {
+            it.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
+        }.mapTo(mutableSetOf()) { it.packageName }
         appsRepo.syncInstalledApps(
             removed = savedApps.filterNot { it.packageName in installedPackages },
             changed = changedApps,

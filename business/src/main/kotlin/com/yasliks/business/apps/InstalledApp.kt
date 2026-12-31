@@ -6,6 +6,7 @@ data class InstalledApp(
     val name: String,
     val isSelected: Boolean,
     val iconPath: String?,
+    val isSystem: Boolean = false,
 ) {
     val iconPathNotNull: String get() = iconPath.orEmpty()
 }

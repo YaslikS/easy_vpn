@@ -23,16 +23,19 @@ internal class AppsViewModel @Inject constructor(
 
     private val searchQuery = MutableStateFlow("")
     private val filter = MutableStateFlow(AppsFilter.ALL)
+    private val showSystemApps = MutableStateFlow(false)
 
     val state = combine(
         repository.routingSelection,
         searchQuery,
         filter,
         repository.selectionLocked,
-    ) { selection, query, selectedFilter, selectionLocked ->
+        showSystemApps,
+    ) { selection, query, selectedFilter, selectionLocked, includeSystem ->
         val activeFilter = if (selection.mode == AppRoutingMode.ALL) AppsFilter.ALL else selectedFilter
+        val visibleApps = selection.apps.filter { includeSystem || !it.isSystem }
         AppsUiState(
-            apps = selection.apps.filter { app ->
+            apps = visibleApps.filter { app ->
                 val matchesFilter = when (activeFilter) {
                     AppsFilter.ALL -> true
                     AppsFilter.ENABLED -> app.isSelected
@@ -43,7 +46,8 @@ internal class AppsViewModel @Inject constructor(
             }.toImmutableList(),
             searchQuery = query,
             filter = activeFilter,
-            allSelected = selection.apps.isNotEmpty() && selection.apps.all { it.isSelected },
+            allSelected = visibleApps.isNotEmpty() && visibleApps.all { it.isSelected },
+            showSystemApps = includeSystem,
             selectionLocked = selectionLocked,
             routingMode = selection.mode,
         )
@@ -59,6 +63,7 @@ internal class AppsViewModel @Inject constructor(
         when (event) {
             is AppsEvent.Search -> searchQuery.value = event.query
             is AppsEvent.Filter -> filter.value = event.filter
+            is AppsEvent.ShowSystemApps -> showSystemApps.value = event.enabled
             is AppsEvent.ToggleApp -> viewModelScope.launch {
                 repository.toggleApp(
                     id = event.id,
@@ -66,7 +71,12 @@ internal class AppsViewModel @Inject constructor(
                 )
             }
             is AppsEvent.SetRoutingMode -> viewModelScope.launch { repository.setRoutingMode(mode = event.mode) }
-            is AppsEvent.ToggleAll -> viewModelScope.launch { repository.toggleAll(mode = event.mode) }
+            is AppsEvent.ToggleAll -> viewModelScope.launch {
+                repository.toggleAll(
+                    mode = event.mode,
+                    includeSystem = showSystemApps.value,
+                )
+            }
         }
     }
 }

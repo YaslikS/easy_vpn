@@ -172,13 +172,6 @@ private fun SettingsContent(
             }
             BaseHorizontalDivider()
             SettingsLink(
-                label = stringResource(id = R.string.about_app),
-                onClick = { onOpen(AppRoute.About) },
-                leadingIcon = Icons.Default.Info,
-                selected = selected == "about",
-            )
-            BaseHorizontalDivider()
-            SettingsLink(
                 label = stringResource(id = R.string.settings_deep_links),
                 onClick = { onOpen(AppRoute.DeepLinks) },
                 leadingIcon = Icons.Default.Link,
@@ -197,6 +190,13 @@ private fun SettingsContent(
                 onClick = { onOpen(AppRoute.BackgroundActivity) },
                 leadingIcon = Icons.Default.BatteryChargingFull,
                 selected = selected == "background",
+            )
+            BaseHorizontalDivider()
+            SettingsLink(
+                label = stringResource(id = R.string.about_app),
+                onClick = { onOpen(AppRoute.About) },
+                leadingIcon = Icons.Default.Info,
+                selected = selected == "about",
             )
         }
     }

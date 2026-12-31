@@ -9,6 +9,7 @@ internal data class AppsUiState(
     val searchQuery: String = "",
     val filter: AppsFilter = AppsFilter.ALL,
     val allSelected: Boolean = false,
+    val showSystemApps: Boolean = false,
     val selectionLocked: Boolean = false,
     val routingMode: AppRoutingMode = AppRoutingMode.ONLY_SELECTED,
 ) {

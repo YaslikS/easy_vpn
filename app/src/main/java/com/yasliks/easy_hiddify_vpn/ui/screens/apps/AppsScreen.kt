@@ -13,6 +13,7 @@ import com.yasliks.business.apps.AppRoutingMode
 import com.yasliks.easy_hiddify_vpn.R
 import com.yasliks.easy_hiddify_vpn.ui.screens.apps.components.AppRoutingModePicker
 import com.yasliks.easy_hiddify_vpn.uikit.components.ScreenWrapper
+import com.yasliks.easy_hiddify_vpn.uikit.components.SettingSwitchItem
 import com.yasliks.easy_hiddify_vpn.uikit.components.TopBar
 import com.yasliks.easy_hiddify_vpn.ui.screens.apps.components.AppsList
 import com.yasliks.easy_hiddify_vpn.ui.screens.apps.components.AppsSearchField
@@ -78,6 +79,10 @@ private fun AppsContent(
                         onQueryChange = { onEvent(AppsEvent.Search(query = it)) },
                         modifier = Modifier.padding(top = 8.dp)
                     )
+                    SystemAppsSwitch(
+                        checked = state.showSystemApps,
+                        onCheckedChange = { onEvent(AppsEvent.ShowSystemApps(enabled = it)) },
+                    )
                 }
 
                 AppsList(
@@ -108,6 +113,10 @@ private fun AppsContent(
                     searchQuery = state.searchQuery,
                     onQueryChange = { onEvent(AppsEvent.Search(query = it)) },
                 )
+                SystemAppsSwitch(
+                    checked = state.showSystemApps,
+                    onCheckedChange = { onEvent(AppsEvent.ShowSystemApps(enabled = it)) },
+                )
                 AppsList(
                     apps = state.apps,
                     isConnected = !state.canEditSelection,
@@ -124,4 +133,17 @@ private fun AppsContent(
             }
         }
     }
+}
+
+@Composable
+private fun SystemAppsSwitch(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    SettingSwitchItem(
+        title = stringResource(id = R.string.show_system_apps),
+        subtitle = stringResource(id = R.string.show_system_apps_hint),
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+    )
 }

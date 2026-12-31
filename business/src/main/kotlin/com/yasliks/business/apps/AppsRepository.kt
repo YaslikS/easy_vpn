@@ -11,5 +11,8 @@ interface AppsRepository {
         id: Int,
         mode: AppRoutingMode,
     )
-    suspend fun toggleAll(mode: AppRoutingMode)
+    suspend fun toggleAll(
+        mode: AppRoutingMode,
+        includeSystem: Boolean = true,
+    )
 }
