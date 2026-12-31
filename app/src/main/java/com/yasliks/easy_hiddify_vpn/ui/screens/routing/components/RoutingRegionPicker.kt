@@ -1,6 +1,7 @@
 package com.yasliks.easy_hiddify_vpn.ui.screens.routing.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
@@ -35,7 +36,10 @@ internal fun RoutingRegionPicker(
     }
 
     Box {
-        TextButton(onClick = { expanded = true }) {
+        TextButton(
+            onClick = { expanded = true },
+            shape = CircleShape,
+        ) {
             Text(text = stringResource(id = R.string.routing_region))
             Icon(
                 imageVector = Icons.Default.ArrowDropDown,

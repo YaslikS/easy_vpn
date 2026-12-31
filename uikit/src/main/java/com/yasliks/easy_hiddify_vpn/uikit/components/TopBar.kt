@@ -1,7 +1,6 @@
 package com.yasliks.easy_hiddify_vpn.uikit.components
 
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.height
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,7 +28,7 @@ fun TopBar(
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.background)
                 .statusBarsPadding()
-                .height(28.dp)
+                .heightIn(min = 48.dp)
                 .padding(horizontal = 4.dp)
         ) {
             navigationIcon()
@@ -41,7 +40,7 @@ fun TopBar(
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 12.dp)
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
             )
 
             actions()
