@@ -1,5 +1,6 @@
 package com.yasliks.easy_hiddify_vpn.ui.screens.main
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -8,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.yasliks.easy_hiddify_vpn.R
@@ -20,6 +22,8 @@ import com.yasliks.easy_hiddify_vpn.uikit.components.useSideBySideLayout
 internal fun SimpleHome(
     state: MainUiState,
     serverName: String?,
+    buttonContentColor: Color,
+    buttonBorderColor: Color,
     onToggle: () -> Unit,
     onButtonPositioned: (Offset) -> Unit,
     onChooseServer: () -> Unit,
@@ -57,6 +61,11 @@ internal fun SimpleHome(
                 OutlinedButton(
                     onClick = onChooseServer,
                     modifier = Modifier.fillMaxWidth(),
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = buttonBorderColor,
+                    ),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = buttonContentColor),
                 ) {
                     Text(text = stringResource(id = R.string.simple_choose_server))
                 }
@@ -65,7 +74,10 @@ internal fun SimpleHome(
                 onImportClick = onImport,
                 onAddServerClick = onAddServer,
             ) { openMenu ->
-                TextButton(onClick = openMenu) {
+                TextButton(
+                    onClick = openMenu,
+                    colors = ButtonDefaults.textButtonColors(contentColor = buttonContentColor),
+                ) {
                     Text(text = stringResource(id = R.string.simple_add_link))
                 }
             }

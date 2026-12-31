@@ -117,6 +117,8 @@ internal fun MainContent(
                     SimpleHome(
                         state = state,
                         serverName = displayedServerName,
+                        buttonContentColor = buttonContentColor,
+                        buttonBorderColor = buttonBorderColor,
                         onToggle = { onEvent(MainEvent.ToggleVpn) },
                         onButtonPositioned = { buttonCenterInRoot = it },
                         onChooseServer = onChooseServer,
