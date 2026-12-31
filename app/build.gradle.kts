@@ -227,7 +227,14 @@ val releaseSigningIssue: String? = when {
 val ideSigningInjected = project.hasProperty("android.injected.signing.store.file")
 val releaseSigningAvailable = releaseSigningIssue == null || ideSigningInjected
 
+val hiddifyMigrationAar = providers.gradleProperty("hiddifyMigrationAar")
+
 android {
+    if (hiddifyMigrationAar.isPresent) {
+        sourceSets.named("androidTest") {
+            kotlin.srcDir("src/hiddifyMigrationAndroidTest/kotlin")
+        }
+    }
     namespace = "com.yasliks.easy_hiddify_vpn"
     compileSdk = 37
 
@@ -380,6 +387,9 @@ kotlin {
 }
 
 dependencies {
+    hiddifyMigrationAar.orNull?.let { aar ->
+        androidTestImplementation(files(aar))
+    }
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.appcompat)
