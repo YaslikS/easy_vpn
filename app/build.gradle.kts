@@ -389,6 +389,9 @@ kotlin {
 dependencies {
     hiddifyMigrationAar.orNull?.let { aar ->
         androidTestImplementation(files(aar))
+        androidTestImplementation("io.grpc:grpc-okhttp:1.76.0")
+        androidTestImplementation("io.grpc:grpc-stub:1.76.0")
+        androidTestImplementation(libs.protobuf.javalite)
     }
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
