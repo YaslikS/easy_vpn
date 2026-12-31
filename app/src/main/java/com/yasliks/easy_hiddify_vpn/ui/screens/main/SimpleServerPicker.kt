@@ -1,12 +1,15 @@
 package com.yasliks.easy_hiddify_vpn.ui.screens.main
 
+import android.content.res.Configuration
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -64,7 +67,19 @@ internal fun SimpleServerPicker(
             }
         },
     ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
+        val configuration = LocalConfiguration.current
+        Column(
+            modifier = Modifier.fillMaxSize()
+                .padding(padding)
+                .then(
+                    if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+                        Modifier.wrapContentWidth(align = Alignment.CenterHorizontally)
+                            .width((configuration.screenWidthDp * 0.6f).dp)
+                    } else {
+                        Modifier.padding(horizontal = 16.dp)
+                    },
+                ),
+        ) {
             if (state.servers.isEmpty()) {
                 Text(text = stringResource(id = R.string.list_servers_empty))
             } else if (state.connected) {
