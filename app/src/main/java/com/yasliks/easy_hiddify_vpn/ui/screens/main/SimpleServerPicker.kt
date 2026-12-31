@@ -1,30 +1,30 @@
 package com.yasliks.easy_hiddify_vpn.ui.screens.main
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yasliks.business.subscriptions.domain.SubscriptionTitle
 import com.yasliks.easy_hiddify_vpn.R
-import com.yasliks.easy_hiddify_vpn.uikit.components.ListItemTitle
+import com.yasliks.easy_hiddify_vpn.ui.screens.main.components.ServersListSection
+import com.yasliks.easy_hiddify_vpn.ui.screens.main.model.MainEvent
 import com.yasliks.easy_hiddify_vpn.uikit.components.ScreenWrapper
-import com.yasliks.easy_hiddify_vpn.uikit.components.SettingsLink
 import kotlinx.coroutines.launch
 
 @Composable
 internal fun SimpleServerPicker(
     viewModel: ServerViewModel,
-    showGroups: Boolean,
-    subscriptionUrl: String?,
-    onOpenGroup: (String?) -> Unit,
+    groupUrl: String?,
+    onOpenGroup: ((String) -> Unit)?,
+    onRefresh: (String) -> Unit,
     onBack: () -> Unit,
     onFinish: () -> Unit,
 ) {
@@ -35,25 +35,16 @@ internal fun SimpleServerPicker(
     }
     if (!simpleMode) return
 
-    val serversByGroup = remember(state.servers) {
-        state.servers.groupBy { it.subscriptionUrlNotNull }
-    }
-    val titles = remember(state.subscriptions) {
-        state.subscriptions.associate { it.url to it.displayTitle }
-    }
-    val groupUrl = subscriptionUrl.orEmpty()
-    val manualTitle = stringResource(id = R.string.simple_manual_servers)
-    val subscriptionTitle = stringResource(id = R.string.servers_subscription)
     val scope = rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
-
     ScreenWrapper(
         title = when {
-            showGroups -> stringResource(id = R.string.servers_and_subscriptions)
-            groupUrl.isEmpty() -> manualTitle
-            else -> titles[groupUrl]?.takeIf { it.isNotBlank() }
+            groupUrl == null -> stringResource(id = R.string.servers_and_subscriptions)
+            groupUrl.isEmpty() -> stringResource(id = R.string.servers_added)
+            else -> state.subscriptions.firstOrNull { it.url == groupUrl }
+                ?.displayTitle?.takeIf { it.isNotBlank() }
                 ?: SubscriptionTitle.fromUrl(url = groupUrl)
-                ?: subscriptionTitle
+                ?: stringResource(id = R.string.servers_subscription)
         },
         navigationIcon = {
             IconButton(onClick = onBack) {
@@ -63,90 +54,74 @@ internal fun SimpleServerPicker(
                 )
             }
         },
-    ) { padding ->
-        Box(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            LazyColumn(
-                modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (showGroups) {
-                    if (serversByGroup.isEmpty()) {
-                        item { Text(text = stringResource(id = R.string.list_servers_empty)) }
-                    }
-                    items(
-                        items = serversByGroup.keys.sortedBy { it.isNotEmpty() },
-                        key = { it },
-                    ) { url ->
-                        Surface(
-                            shape = MaterialTheme.shapes.large,
-                            color = MaterialTheme.colorScheme.surfaceContainer,
-                        ) {
-                            SettingsLink(
-                                label = if (url.isEmpty()) manualTitle else
-                                    titles[url]?.takeIf { it.isNotBlank() }
-                                        ?: SubscriptionTitle.fromUrl(url = url)
-                                        ?: subscriptionTitle,
-                                onClick = { onOpenGroup(url.takeIf { it.isNotEmpty() }) },
-                            )
-                        }
-                    }
-                } else {
-                    if (state.connected) {
-                        item {
-                            Text(
-                                text = stringResource(id = R.string.simple_server_next_connection),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                    }
-                    if (serversByGroup[groupUrl].isNullOrEmpty()) {
-                        item { Text(text = stringResource(id = R.string.list_servers_empty)) }
-                    }
-                    items(
-                        items = serversByGroup[groupUrl].orEmpty(),
-                        key = { it.id },
-                    ) { server ->
-                        Surface(
-                            selected = server.id == state.selectedServerId,
-                            enabled = !saving,
-                            onClick = {
-                                saving = true
-                                scope.launch {
-                                    try {
-                                        viewModel.selectServer(serverId = server.id)
-                                        onFinish()
-                                    } finally {
-                                        saving = false
-                                    }
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = MaterialTheme.shapes.large,
-                            color = MaterialTheme.colorScheme.surfaceContainer,
-                        ) {
-                            Row(
-                                modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                RadioButton(
-                                    selected = server.id == state.selectedServerId,
-                                    onClick = null,
-                                )
-                                ListItemTitle(
-                                    text = server.name,
-                                    modifier = Modifier.weight(1f),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                )
-                            }
-                        }
+        actions = {
+            if (state.servers.isNotEmpty()) {
+                val pingLabel = stringResource(id = if (state.isPinging) R.string.cancel else R.string.cd_ping_servers)
+                IconButton(
+                    onClick = { viewModel.onEvent(event = MainEvent.ToggleLatencyTest) },
+                    modifier = Modifier.semantics { contentDescription = pingLabel },
+                ) {
+                    if (state.isPinging) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.Speed,
+                            contentDescription = null,
+                        )
                     }
                 }
             }
+        },
+    ) { padding ->
+        Column(modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
+            if (state.servers.none { groupUrl == null || it.subscriptionUrlNotNull == groupUrl }) {
+                Text(text = stringResource(id = R.string.list_servers_empty))
+            } else if (groupUrl != null && state.connected) {
+                Text(
+                    text = stringResource(id = R.string.simple_server_next_connection),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            ServersListSection(
+                servers = state.servers,
+                subscriptions = state.subscriptions,
+                collapsedGroups = state.collapsedGroups,
+                onToggleGroup = {},
+                onRefreshSubscription = onRefresh,
+                onOpenSubscription = {},
+                onConnectFastest = { url ->
+                    viewModel.onEvent(event = MainEvent.ConnectFastest(subscriptionUrl = url))
+                    onFinish()
+                },
+                onPingManualServers = { viewModel.onEvent(event = MainEvent.PingManualServers) },
+                manualSettings = state.manualSettings,
+                onOpenManualSettings = {},
+                canConnectFastest = !state.isPinging && !state.connectionState.isTransitioning,
+                onDeleteSubscription = {},
+                pingingServerIds = state.pingingServerIds,
+                effectiveSelectedId = state.selectedServerId,
+                activeServerId = state.activeServerId,
+                isConnected = state.connected,
+                onConnectClick = {},
+                onEditClick = {},
+                onCopyClick = {},
+                onDeleteClick = {},
+                onOpenGroup = onOpenGroup,
+                onlyGroup = groupUrl,
+                onSelectServer = { server ->
+                    if (!saving) {
+                        saving = true
+                        scope.launch {
+                            try {
+                                viewModel.selectServer(serverId = server.id)
+                                onFinish()
+                            } finally {
+                                saving = false
+                            }
+                        }
+                    }
+                },
+            )
         }
     }
 }

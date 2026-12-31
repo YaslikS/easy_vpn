@@ -126,8 +126,8 @@ internal fun AppNavHost(
             val mainEntry = remember(entry) { navController.getBackStackEntry<AppRoute.Main>() }
             SimpleServerPicker(
                 viewModel = hiltViewModel(viewModelStoreOwner = mainEntry),
-                showGroups = true,
-                subscriptionUrl = null,
+                groupUrl = null,
+                onRefresh = { url -> importViewModel.onEvent(event = ImportEvent.Refresh(url = url)) },
                 onOpenGroup = { url ->
                     navController.navigate(route = AppRoute.SimpleServers(subscriptionUrl = url)) {
                         launchSingleTop = true
@@ -141,9 +141,9 @@ internal fun AppNavHost(
             val mainEntry = remember(entry) { navController.getBackStackEntry<AppRoute.Main>() }
             SimpleServerPicker(
                 viewModel = hiltViewModel(viewModelStoreOwner = mainEntry),
-                showGroups = false,
-                subscriptionUrl = entry.toRoute<AppRoute.SimpleServers>().subscriptionUrl,
-                onOpenGroup = {},
+                groupUrl = entry.toRoute<AppRoute.SimpleServers>().subscriptionUrl.orEmpty(),
+                onOpenGroup = null,
+                onRefresh = { url -> importViewModel.onEvent(event = ImportEvent.Refresh(url = url)) },
                 onBack = { navController.popBackStack() },
                 onFinish = { navController.popBackStack<AppRoute.Main>(inclusive = false) },
             )

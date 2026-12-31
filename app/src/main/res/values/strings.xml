@@ -1,7 +1,6 @@
 <resources>
     <string name="simple_choose_server">Choose a server</string>
     <string name="simple_add_link">Add a link</string>
-    <string name="simple_manual_servers">Added servers</string>
     <string name="simple_server_next_connection">Your choice applies the next time you connect.</string>
     <string name="settings_switch_to_simple">Switch to simple mode</string>
     <string name="settings_switch_to_advanced">Switch to advanced mode</string>

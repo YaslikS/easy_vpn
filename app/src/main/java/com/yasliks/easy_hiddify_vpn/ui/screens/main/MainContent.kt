@@ -121,6 +121,7 @@ internal fun MainContent(
                         onButtonPositioned = { buttonCenterInRoot = it },
                         onChooseServer = onChooseServer,
                         onImport = { onEvent(MainEvent.Import) },
+                        onAddServer = { onEvent(MainEvent.Edit()) },
                     )
                 } else MainScreenLayout(
                     isLandscape = isLandscape,

@@ -126,7 +126,6 @@ internal fun ServersHeaderSection(
     onImportClick: () -> Unit,
     onAddServerClick: () -> Unit
 ) {
-    var showAddMenu by remember { mutableStateOf(false) }
     val cancelPingDescription = stringResource(id = R.string.cancel)
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -169,9 +168,12 @@ internal fun ServersHeaderSection(
             }
         }
 
-        Box {
+        ServerAddMenu(
+            onImportClick = onImportClick,
+            onAddServerClick = onAddServerClick,
+        ) { openMenu ->
             OutlinedButton(
-                onClick = { showAddMenu = true },
+                onClick = openMenu,
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
                 modifier = Modifier.height(32.dp),
                 border = BorderStroke(width = 1.dp, color = buttonBorderColor),
@@ -185,25 +187,37 @@ internal fun ServersHeaderSection(
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(text = stringResource(id = R.string.add), style = VpnTheme.typography.caption, maxLines = 1)
             }
-            DropdownMenu(
-                expanded = showAddMenu,
-                onDismissRequest = { showAddMenu = false },
-            ) {
-                DropdownMenuItem(
-                    text = { Text(text = stringResource(id = R.string.import_menu_server)) },
-                    onClick = {
-                        showAddMenu = false
-                        onAddServerClick()
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(text = stringResource(id = R.string.import_servers)) },
-                    onClick = {
-                        showAddMenu = false
-                        onImportClick()
-                    },
-                )
-            }
+        }
+    }
+}
+
+@Composable
+internal fun ServerAddMenu(
+    onImportClick: () -> Unit,
+    onAddServerClick: () -> Unit,
+    button: @Composable (() -> Unit) -> Unit,
+) {
+    var showAddMenu by remember { mutableStateOf(false) }
+    Box {
+        button { showAddMenu = true }
+        DropdownMenu(
+            expanded = showAddMenu,
+            onDismissRequest = { showAddMenu = false },
+        ) {
+            DropdownMenuItem(
+                text = { Text(text = stringResource(id = R.string.import_menu_server)) },
+                onClick = {
+                    showAddMenu = false
+                    onAddServerClick()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(text = stringResource(id = R.string.import_servers)) },
+                onClick = {
+                    showAddMenu = false
+                    onImportClick()
+                },
+            )
         }
     }
 }
@@ -231,6 +245,9 @@ internal fun ServersListSection(
     onCopyClick: (SavedServer) -> Unit,
     onDeleteClick: (SavedServer) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenGroup: ((String) -> Unit)? = null,
+    onlyGroup: String? = null,
+    onSelectServer: ((SavedServer) -> Unit)? = null,
 ) {
     val groups = remember(servers) {
         servers.groupBy { it.subscriptionUrlNotNull }.entries
@@ -267,14 +284,17 @@ internal fun ServersListSection(
     ) {
         groups.forEachIndexed { groupIndex, serverGroup ->
             val (url, unsortedGroup) = serverGroup
+            if (onlyGroup != null && url != onlyGroup) return@forEachIndexed
             val sort = if (url.isEmpty()) manualSettings.sort else subscriptionSorts[url]
             val group = sort?.sort(servers = unsortedGroup)?.toImmutableList() ?: unsortedGroup
             val groupKey = serverGroup.key
             val canCollapse = if (url.isEmpty()) manualSettings.allowCollapse else url !in alwaysExpanded
-            val expanded = !canCollapse || groupKey !in collapsedGroups
+            val expanded = onlyGroup != null || (onOpenGroup == null && (!canCollapse || groupKey !in collapsedGroups))
             item(key = groupKey) {
                 Column(modifier = Modifier.animateItem()) {
-                    if (groupIndex > 0 && groups[groupIndex - 1].key in collapsedGroups) {
+                    if (onlyGroup == null && groupIndex > 0 &&
+                        (onOpenGroup != null || groups[groupIndex - 1].key in collapsedGroups)
+                    ) {
                         BaseHorizontalDivider(
                             modifier = Modifier.padding(horizontal = 8.dp),
                             color = if (isConnected) VpnTheme.colors.onConnectedSurface.copy(alpha = 0.55f)
@@ -283,6 +303,7 @@ internal fun ServersListSection(
                         )
                     }
                     SwipeActionRow(
+                        enabled = onSelectServer == null && onOpenGroup == null,
                         isConnected = isConnected,
                         primaryActionIcon = Icons.Default.Settings,
                         onPrimaryAction = {
@@ -306,7 +327,11 @@ internal fun ServersListSection(
                             now = if (url in expirationByUrl) now else 0L,
                             expanded = expanded,
                             isConnected = isConnected,
-                            onToggle = if (canCollapse) ({ onToggleGroup(groupKey) }) else null,
+                            onToggle = when {
+                                onOpenGroup != null -> ({ onOpenGroup(url) })
+                                onlyGroup == null && canCollapse -> ({ onToggleGroup(groupKey) })
+                                else -> null
+                            },
                             onRefresh = { onRefreshSubscription(url) },
                             onAutoSelect = if (url.isNotEmpty()) ({ onConnectFastest(url) }) else onPingManualServers,
                             latencyActionLabel = if (url.isNotEmpty()) {
@@ -347,10 +372,11 @@ internal fun ServersListSection(
                         isSelected = server.id == effectiveSelectedId,
                         isCurrentConnected = isConnected && activeServerId == server.id,
                         isVpnActive = isConnected,
-                        hideSettings = subscriptions.any {
+                        hideSettings = onSelectServer != null || subscriptions.any {
                             it.url == server.subscriptionUrlNotNull && it.hideServerSettings
                         },
-                        actions = ServerItemActions(
+                        onSelect = onSelectServer?.let { select -> { select(server) } },
+                        actions = if (onSelectServer != null) null else ServerItemActions(
                             onConnect = { onConnectClick(server) },
                             onEdit = { onEditClick(server) },
                             onCopy = { onCopyClick(server) },

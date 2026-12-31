@@ -59,6 +59,7 @@ internal fun ServerItem(
     isVpnActive: Boolean = false,
     isPinging: Boolean = false,
     hideSettings: Boolean = false,
+    onSelect: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val textColor by animateColorAsState(
@@ -90,7 +91,7 @@ internal fun ServerItem(
         },
     ) {
         ListItemRow(
-            modifier = if (actions == null) Modifier else Modifier.clickable(onClick = actions.onConnect),
+            modifier = (onSelect ?: actions?.onConnect)?.let { Modifier.clickable(onClick = it) } ?: Modifier,
             leading = {
                 ServerAvatar(
                     name = server.name,

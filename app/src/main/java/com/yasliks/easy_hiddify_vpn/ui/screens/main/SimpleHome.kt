@@ -11,6 +11,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.yasliks.easy_hiddify_vpn.R
+import com.yasliks.easy_hiddify_vpn.ui.screens.main.components.ServerAddMenu
 import com.yasliks.easy_hiddify_vpn.ui.screens.main.components.VpnControlPanel
 import com.yasliks.easy_hiddify_vpn.ui.screens.main.model.MainUiState
 import com.yasliks.easy_hiddify_vpn.uikit.components.useSideBySideLayout
@@ -23,6 +24,7 @@ internal fun SimpleHome(
     onButtonPositioned: (Offset) -> Unit,
     onChooseServer: () -> Unit,
     onImport: () -> Unit,
+    onAddServer: () -> Unit,
 ) {
     val wide = useSideBySideLayout()
     BoxWithConstraints(
@@ -59,8 +61,13 @@ internal fun SimpleHome(
                     Text(text = stringResource(id = R.string.simple_choose_server))
                 }
             }
-            TextButton(onClick = onImport) {
-                Text(text = stringResource(id = R.string.simple_add_link))
+            ServerAddMenu(
+                onImportClick = onImport,
+                onAddServerClick = onAddServer,
+            ) { openMenu ->
+                TextButton(onClick = openMenu) {
+                    Text(text = stringResource(id = R.string.simple_add_link))
+                }
             }
         }
     }
