@@ -245,9 +245,7 @@ internal fun ServersListSection(
     onCopyClick: (SavedServer) -> Unit,
     onDeleteClick: (SavedServer) -> Unit,
     modifier: Modifier = Modifier,
-    onOpenGroup: ((String) -> Unit)? = null,
-    onlyGroup: String? = null,
-    onSelectServer: ((SavedServer) -> Unit)? = null,
+    showSettings: Boolean = true,
 ) {
     val groups = remember(servers) {
         servers.groupBy { it.subscriptionUrlNotNull }.entries
@@ -284,17 +282,14 @@ internal fun ServersListSection(
     ) {
         groups.forEachIndexed { groupIndex, serverGroup ->
             val (url, unsortedGroup) = serverGroup
-            if (onlyGroup != null && url != onlyGroup) return@forEachIndexed
             val sort = if (url.isEmpty()) manualSettings.sort else subscriptionSorts[url]
             val group = sort?.sort(servers = unsortedGroup)?.toImmutableList() ?: unsortedGroup
             val groupKey = serverGroup.key
             val canCollapse = if (url.isEmpty()) manualSettings.allowCollapse else url !in alwaysExpanded
-            val expanded = onlyGroup != null || (onOpenGroup == null && (!canCollapse || groupKey !in collapsedGroups))
+            val expanded = !canCollapse || groupKey !in collapsedGroups
             item(key = groupKey) {
                 Column(modifier = Modifier.animateItem()) {
-                    if (onlyGroup == null && groupIndex > 0 &&
-                        (onOpenGroup != null || groups[groupIndex - 1].key in collapsedGroups)
-                    ) {
+                    if (groupIndex > 0 && groups[groupIndex - 1].key in collapsedGroups) {
                         BaseHorizontalDivider(
                             modifier = Modifier.padding(horizontal = 8.dp),
                             color = if (isConnected) VpnTheme.colors.onConnectedSurface.copy(alpha = 0.55f)
@@ -303,7 +298,7 @@ internal fun ServersListSection(
                         )
                     }
                     SwipeActionRow(
-                        enabled = onSelectServer == null && onOpenGroup == null,
+                        primaryActionEnabled = showSettings,
                         isConnected = isConnected,
                         primaryActionIcon = Icons.Default.Settings,
                         onPrimaryAction = {
@@ -327,11 +322,7 @@ internal fun ServersListSection(
                             now = if (url in expirationByUrl) now else 0L,
                             expanded = expanded,
                             isConnected = isConnected,
-                            onToggle = when {
-                                onOpenGroup != null -> ({ onOpenGroup(url) })
-                                onlyGroup == null && canCollapse -> ({ onToggleGroup(groupKey) })
-                                else -> null
-                            },
+                            onToggle = if (canCollapse) ({ onToggleGroup(groupKey) }) else null,
                             onRefresh = { onRefreshSubscription(url) },
                             onAutoSelect = if (url.isNotEmpty()) ({ onConnectFastest(url) }) else onPingManualServers,
                             latencyActionLabel = if (url.isNotEmpty()) {
@@ -372,11 +363,10 @@ internal fun ServersListSection(
                         isSelected = server.id == effectiveSelectedId,
                         isCurrentConnected = isConnected && activeServerId == server.id,
                         isVpnActive = isConnected,
-                        hideSettings = onSelectServer != null || subscriptions.any {
+                        hideSettings = !showSettings || subscriptions.any {
                             it.url == server.subscriptionUrlNotNull && it.hideServerSettings
                         },
-                        onSelect = onSelectServer?.let { select -> { select(server) } },
-                        actions = if (onSelectServer != null) null else ServerItemActions(
+                        actions = ServerItemActions(
                             onConnect = { onConnectClick(server) },
                             onEdit = { onEditClick(server) },
                             onCopy = { onCopyClick(server) },

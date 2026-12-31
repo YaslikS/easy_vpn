@@ -12,7 +12,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.yasliks.business.subscriptions.domain.SubscriptionTitle
 import com.yasliks.easy_hiddify_vpn.R
 import com.yasliks.easy_hiddify_vpn.ui.screens.main.components.ServersListSection
 import com.yasliks.easy_hiddify_vpn.ui.screens.main.model.MainEvent
@@ -22,9 +21,8 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun SimpleServerPicker(
     viewModel: ServerViewModel,
-    groupUrl: String?,
-    onOpenGroup: ((String) -> Unit)?,
     onRefresh: (String) -> Unit,
+    onDeleteSubscription: (String) -> Unit,
     onBack: () -> Unit,
     onFinish: () -> Unit,
 ) {
@@ -38,14 +36,7 @@ internal fun SimpleServerPicker(
     val scope = rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
     ScreenWrapper(
-        title = when {
-            groupUrl == null -> stringResource(id = R.string.servers_and_subscriptions)
-            groupUrl.isEmpty() -> stringResource(id = R.string.servers_added)
-            else -> state.subscriptions.firstOrNull { it.url == groupUrl }
-                ?.displayTitle?.takeIf { it.isNotBlank() }
-                ?: SubscriptionTitle.fromUrl(url = groupUrl)
-                ?: stringResource(id = R.string.servers_subscription)
-        },
+        title = stringResource(id = R.string.servers_and_subscriptions),
         navigationIcon = {
             IconButton(onClick = onBack) {
                 Icon(
@@ -74,9 +65,9 @@ internal fun SimpleServerPicker(
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
-            if (state.servers.none { groupUrl == null || it.subscriptionUrlNotNull == groupUrl }) {
+            if (state.servers.isEmpty()) {
                 Text(text = stringResource(id = R.string.list_servers_empty))
-            } else if (groupUrl != null && state.connected) {
+            } else if (state.connected) {
                 Text(
                     text = stringResource(id = R.string.simple_server_next_connection),
                     style = MaterialTheme.typography.bodyMedium,
@@ -86,7 +77,7 @@ internal fun SimpleServerPicker(
                 servers = state.servers,
                 subscriptions = state.subscriptions,
                 collapsedGroups = state.collapsedGroups,
-                onToggleGroup = {},
+                onToggleGroup = { key -> viewModel.onEvent(event = MainEvent.ToggleGroup(key = key)) },
                 onRefreshSubscription = onRefresh,
                 onOpenSubscription = {},
                 onConnectFastest = { url ->
@@ -97,18 +88,16 @@ internal fun SimpleServerPicker(
                 manualSettings = state.manualSettings,
                 onOpenManualSettings = {},
                 canConnectFastest = !state.isPinging && !state.connectionState.isTransitioning,
-                onDeleteSubscription = {},
+                onDeleteSubscription = onDeleteSubscription,
                 pingingServerIds = state.pingingServerIds,
                 effectiveSelectedId = state.selectedServerId,
                 activeServerId = state.activeServerId,
                 isConnected = state.connected,
-                onConnectClick = {},
                 onEditClick = {},
                 onCopyClick = {},
-                onDeleteClick = {},
-                onOpenGroup = onOpenGroup,
-                onlyGroup = groupUrl,
-                onSelectServer = { server ->
+                onDeleteClick = { server -> viewModel.onEvent(event = MainEvent.Delete(server = server)) },
+                showSettings = false,
+                onConnectClick = { server ->
                     if (!saving) {
                         saving = true
                         scope.launch {

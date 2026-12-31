@@ -126,24 +126,8 @@ internal fun AppNavHost(
             val mainEntry = remember(entry) { navController.getBackStackEntry<AppRoute.Main>() }
             SimpleServerPicker(
                 viewModel = hiltViewModel(viewModelStoreOwner = mainEntry),
-                groupUrl = null,
                 onRefresh = { url -> importViewModel.onEvent(event = ImportEvent.Refresh(url = url)) },
-                onOpenGroup = { url ->
-                    navController.navigate(route = AppRoute.SimpleServers(subscriptionUrl = url)) {
-                        launchSingleTop = true
-                    }
-                },
-                onBack = { navController.popBackStack() },
-                onFinish = { navController.popBackStack<AppRoute.Main>(inclusive = false) },
-            )
-        }
-        composable<AppRoute.SimpleServers> { entry ->
-            val mainEntry = remember(entry) { navController.getBackStackEntry<AppRoute.Main>() }
-            SimpleServerPicker(
-                viewModel = hiltViewModel(viewModelStoreOwner = mainEntry),
-                groupUrl = entry.toRoute<AppRoute.SimpleServers>().subscriptionUrl.orEmpty(),
-                onOpenGroup = null,
-                onRefresh = { url -> importViewModel.onEvent(event = ImportEvent.Refresh(url = url)) },
+                onDeleteSubscription = { url -> importViewModel.onEvent(event = ImportEvent.DeleteFromMain(url = url)) },
                 onBack = { navController.popBackStack() },
                 onFinish = { navController.popBackStack<AppRoute.Main>(inclusive = false) },
             )
@@ -259,7 +243,7 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.closesSettingsDeta
 
 internal fun NavDestination.isMainDetail(): Boolean =
     hasRoute<AppRoute.SubscriptionSettings>() || hasRoute<AppRoute.ManualServerSettings>() ||
-        hasRoute<AppRoute.SimpleServerGroups>() || hasRoute<AppRoute.SimpleServers>()
+        hasRoute<AppRoute.SimpleServerGroups>()
 
 private fun NavDestination.isSettingsDetail(): Boolean =
     hasRoute<AppRoute.Dns>() || hasRoute<AppRoute.Logs>() || hasRoute<AppRoute.RoutingRules>() ||
