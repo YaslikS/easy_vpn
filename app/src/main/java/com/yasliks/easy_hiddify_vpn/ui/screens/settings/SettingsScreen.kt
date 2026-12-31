@@ -1,25 +1,34 @@
 package com.yasliks.easy_hiddify_vpn.ui.screens.settings
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.automirrored.filled.Input
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.CompositionLocalProvider
@@ -147,8 +156,18 @@ private fun SettingsContent(
                 leadingIcon = Icons.Default.Settings,
                 selected = selected == "app" || selected == "logs",
             )
-            if (!simpleMode) {
-                AdvancedSettingsLinks(singBox = singBox, onOpen = onOpen, selected = selected)
+            AnimatedVisibility(
+                visible = !simpleMode,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut(),
+            ) {
+                Column {
+                    AdvancedSettingsLinks(
+                        singBox = singBox,
+                        onOpen = { if (!simpleMode) onOpen(it) },
+                        selected = selected,
+                    )
+                }
             }
             BaseHorizontalDivider()
             SettingsLink(
@@ -171,13 +190,19 @@ private fun SettingsContent(
                 leadingIcon = Icons.Default.Info,
                 selected = selected == "about",
             )
-            BaseHorizontalDivider()
-            SettingsLink(
-                label = stringResource(
+        }
+        TextButton(
+            onClick = { onModeChange(!simpleMode) },
+            modifier = Modifier.padding(horizontal = 16.dp),
+            shape = CircleShape,
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+        ) {
+            Text(
+                text = stringResource(
                     id = if (simpleMode) R.string.settings_switch_to_advanced else R.string.settings_switch_to_simple,
                 ),
-                onClick = { onModeChange(!simpleMode) },
-                leadingIcon = Icons.Default.SwapHoriz,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
