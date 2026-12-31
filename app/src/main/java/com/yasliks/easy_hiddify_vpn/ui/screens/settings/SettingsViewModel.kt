@@ -95,6 +95,7 @@ internal class SettingsViewModel @Inject constructor(
                 repository.setDefaultProxyMode(mode = event.mode)
             }
             is SettingsEvent.ChangeMtu -> repository.setMtu(value = event.value)
+            is SettingsEvent.ChangeExcludedRoutes -> repository.setExcludedRoutes(value = event.value)
             is SettingsEvent.ChangeDomains -> repository.setCustomDirectDomains(value = event.value)
             is SettingsEvent.ChangeLogLevel -> repository.setLogLevel(value = event.value)
             SettingsEvent.ToggleLanCredentials -> toggleLanCredentials()

@@ -83,6 +83,7 @@ internal class SingBoxConnection @Inject constructor(
         ipMode: TunnelIpMode,
         fakeIp: Boolean,
         strictRoute: Boolean,
+        excludedRoutes: List<String>,
         proxyOptions: SingBoxProxyOptions,
         outboundOptions: SingBoxOutboundOptions,
         probeOptions: SingBoxProbeOptions,
@@ -116,6 +117,7 @@ internal class SingBoxConnection @Inject constructor(
                     ?: SingBoxTunOptions.DEFAULT_MTU,
                 ipMode = SingBoxTunnelIpMode.valueOf(ipMode.name),
                 strictRoute = strictRoute,
+                excludedRoutes = excludedRoutes,
             ),
             dnsOptions = SingBoxDnsOptions(
                 remote = dns.remote,

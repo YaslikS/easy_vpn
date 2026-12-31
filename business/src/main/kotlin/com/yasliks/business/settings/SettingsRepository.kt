@@ -16,6 +16,7 @@ interface SettingsRepository {
     fun setTunnelIpMode(mode: TunnelIpMode)
     fun setTunStack(stack: TunStack)
     fun setProxyOptions(options: ProxyOptions)
+    fun setExcludedRoutes(value: String)
     fun setServiceMode(mode: ServiceMode)
     fun setVpnCore(core: VpnCore)
     fun setTlsFragmentation(settings: TlsFragmentation)

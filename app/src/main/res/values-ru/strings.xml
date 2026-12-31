@@ -1,4 +1,13 @@
 <resources>
+    <string name="settings_excluded_routes">Исключённые маршруты VPN</string>
+    <string name="settings_excluded_routes_hint">Трафик к этим сетям идёт в обход VPN. Укажите IPv4- или IPv6-префиксы в формате CIDR, по одному на строку или через запятую.</string>
+    <string name="settings_excluded_routes_error">Укажите до 128 корректных CIDR-префиксов, например 192.168.10.0/24 или fd00:1234::/48.</string>
+    <string name="settings_excluded_routes_android_version">Доступно начиная с Android 13.</string>
+    <string name="settings_socks_port">Порт SOCKS5</string>
+    <string name="settings_http_port">Отдельный порт HTTP</string>
+    <string name="settings_proxy_shared_port">Общий с SOCKS5</string>
+    <string name="settings_http_port_hint">Укажите свободный порт от 1024 до 65535 или оставьте поле пустым, чтобы использовать общий порт с SOCKS5. Применяется к конфигурациям, созданным из ссылок на серверы.</string>
+    <string name="settings_allow_lan_split_subtitle">Раздавать VPN через SOCKS5 на порту %1$d и HTTP на порту %2$d.</string>
     <string name="simple_choose_server">Выбрать сервер</string>
     <string name="simple_add_link">Добавить ссылку</string>
     <string name="simple_server_next_connection">Выбранный сервер будет использован при следующем подключении.</string>

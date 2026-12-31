@@ -60,6 +60,7 @@ internal class AndroidSettingsRepository @Inject constructor(
             vpn.strictRoute,
             vpn.tunStack,
             vpn.proxyOptions,
+            vpn.excludedRoutes,
             vpn.proxyOnly,
             vpn.tlsFragmentation,
             vpn.mixedCaseSni,
@@ -132,7 +133,13 @@ internal class AndroidSettingsRepository @Inject constructor(
             requireLocalPassword = options.requireLocalPassword,
             localPort = options.localPort,
             lanPort = options.lanPort,
+            localHttpPort = options.localHttpPort,
+            lanHttpPort = options.lanHttpPort,
         ))
+    }
+
+    override fun setExcludedRoutes(value: String) {
+        vpn.setExcludedRoutes(value = value)
     }
 
     override fun setServiceMode(mode: ServiceMode) {
@@ -232,8 +239,11 @@ internal class AndroidSettingsRepository @Inject constructor(
                 requireLocalPassword = it.requireLocalPassword,
                 localPort = it.localPort,
                 lanPort = it.lanPort,
+                localHttpPort = it.localHttpPort,
+                lanHttpPort = it.lanHttpPort,
             )
         },
+        excludedRoutes = vpn.excludedRoutes.value,
         enableMux = vpn.enableMux.value,
         enableLocalProxy = vpn.enableLocalProxy.value,
         enableAdBlock = vpn.enableAdBlock.value,

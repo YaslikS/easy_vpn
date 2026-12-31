@@ -1,4 +1,13 @@
 <resources>
+    <string name="settings_excluded_routes">Excluded VPN routes</string>
+    <string name="settings_excluded_routes_hint">Traffic to these networks bypasses the VPN. Enter IPv4 or IPv6 CIDR prefixes, one per line or separated by commas.</string>
+    <string name="settings_excluded_routes_error">Enter up to 128 valid CIDR prefixes, for example 192.168.10.0/24 or fd00:1234::/48.</string>
+    <string name="settings_excluded_routes_android_version">Available on Android 13 and later.</string>
+    <string name="settings_socks_port">SOCKS5 port</string>
+    <string name="settings_http_port">Separate HTTP port</string>
+    <string name="settings_proxy_shared_port">Shared with SOCKS5</string>
+    <string name="settings_http_port_hint">Enter a free port from 1024 to 65535, or leave empty to share the port with SOCKS5. Applies to configurations generated from server links.</string>
+    <string name="settings_allow_lan_split_subtitle">Share this VPN via SOCKS5 on port %1$d and HTTP on port %2$d.</string>
     <string name="simple_choose_server">Choose a server</string>
     <string name="simple_add_link">Add a link</string>
     <string name="simple_server_next_connection">Your choice applies the next time you connect.</string>

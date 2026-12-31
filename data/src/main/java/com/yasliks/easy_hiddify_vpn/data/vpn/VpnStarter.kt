@@ -251,6 +251,7 @@ internal class VpnStarter @Inject constructor(
                     ipMode = TunnelIpMode.valueOf(hiddify.settings.tunnelIpMode.value.name),
                     fakeIp = hiddify.settings.enableFakeIp.value,
                     strictRoute = hiddify.settings.strictRoute.value,
+                    excludedRoutes = hiddify.settings.excludedRoutes.value.lines().filter { it.isNotBlank() },
                     proxyOptions = singBoxProxyOptions(proxyOnly = proxyOnly),
                     outboundOptions = tuning.toOutboundOptions(
                         multiplex = hiddify.settings.enableMux.value,
@@ -331,6 +332,8 @@ internal class VpnStarter @Inject constructor(
             requireLocalPassword = requireLocalPassword,
             username = credentials?.username.orEmpty(),
             password = credentials?.password.orEmpty(),
+            localHttpPort = options.localHttpPort.takeIf { localPort != null },
+            lanHttpPort = options.lanHttpPort.takeIf { lanPort != null },
         )
     }
 

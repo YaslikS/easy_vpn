@@ -2,7 +2,11 @@ package com.yasliks.easy_hiddify_vpn.ui.screens.settings
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.net.InetAddresses
+import android.net.IpPrefix
 import android.os.Build
+import androidx.annotation.RequiresApi
+import androidx.annotation.StringRes
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -21,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -84,22 +89,55 @@ private fun InboundContent(
     val proxy = state.settings.proxyOptions
     val showLocalPort = state.settings.serviceMode == ServiceMode.PROXY_ONLY || proxy.localEnabled
     val showLanPort = state.settings.enableLocalProxy
+    val showExcludedRoutes = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        state.settings.serviceMode == ServiceMode.VPN
     var localInput by rememberSaveable(proxy.localPort, showLocalPort) { mutableStateOf(proxy.localPort.toString()) }
     var lanInput by rememberSaveable(proxy.lanPort, showLanPort) { mutableStateOf(proxy.lanPort.toString()) }
+    var localHttpInput by rememberSaveable(proxy.localHttpPort, showLocalPort) {
+        mutableStateOf(proxy.localHttpPort?.toString().orEmpty())
+    }
+    var lanHttpInput by rememberSaveable(proxy.lanHttpPort, showLanPort) {
+        mutableStateOf(proxy.lanHttpPort?.toString().orEmpty())
+    }
+    var routesInput by rememberSaveable(state.settings.excludedRoutes) {
+        mutableStateOf(state.settings.excludedRoutes)
+    }
     val localPort = localInput.toIntOrNull()?.takeIf { it in 1024..65535 }
     val lanPort = lanInput.toIntOrNull()?.takeIf { it in 1024..65535 }
+    val localHttpPort = localHttpInput.toIntOrNull()?.takeIf { it in 1024..65535 }
+    val lanHttpPort = lanHttpInput.toIntOrNull()?.takeIf { it in 1024..65535 }
+    val ports = listOfNotNull(localPort, lanPort, localHttpPort, lanHttpPort)
+    val validPorts = localPort != null && lanPort != null &&
+        (localHttpInput.isEmpty() || localHttpPort != null) &&
+        (lanHttpInput.isEmpty() || lanHttpPort != null) &&
+        ports.distinct().size == ports.size
+    val excludedRoutes = remember(routesInput, showExcludedRoutes) {
+        if (showExcludedRoutes && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            normalizeExcludedRoutes(input = routesInput)
+        } else {
+            null
+        }
+    }
+    val portsChanged = localPort != proxy.localPort || lanPort != proxy.lanPort ||
+        localHttpPort != proxy.localHttpPort || lanHttpPort != proxy.lanHttpPort
+    val routesChanged = excludedRoutes != null && excludedRoutes != state.settings.excludedRoutes
     SettingsDetailLayout(
         title = stringResource(id = R.string.settings_inbound),
         onBack = onBack,
-        saveEnabled = localPort != null && lanPort != null && localPort != lanPort &&
-            (localPort != proxy.localPort || lanPort != proxy.lanPort),
-        onSave = if (showLocalPort || showLanPort) {
+        saveEnabled = validPorts && (!showExcludedRoutes || excludedRoutes != null) &&
+            (portsChanged || routesChanged),
+        onSave = if (showLocalPort || showLanPort || showExcludedRoutes) {
             {
-                if (localPort != null && lanPort != null && localPort != lanPort) {
+                if (portsChanged && validPorts) {
                     onEvent(SettingsEvent.ChangeProxyOptions(options = proxy.copy(
                         localPort = localPort,
                         lanPort = lanPort,
+                        localHttpPort = localHttpPort,
+                        lanHttpPort = lanHttpPort,
                     )))
+                }
+                if (routesChanged) {
+                    onEvent(SettingsEvent.ChangeExcludedRoutes(value = excludedRoutes))
                 }
             }
         } else {
@@ -162,6 +200,33 @@ private fun InboundContent(
                     }
                 }
             }
+            if (state.settings.serviceMode == ServiceMode.VPN) {
+                ItemsGroup(title = stringResource(id = R.string.settings_excluded_routes)) {
+                    if (showExcludedRoutes) {
+                        OutlinedTextField(
+                            value = routesInput,
+                            onValueChange = { routesInput = it },
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                            label = { Text(text = stringResource(id = R.string.settings_excluded_routes)) },
+                            supportingText = {
+                                Text(text = stringResource(id = if (excludedRoutes == null) {
+                                    R.string.settings_excluded_routes_error
+                                } else {
+                                    R.string.settings_excluded_routes_hint
+                                }))
+                            },
+                            isError = excludedRoutes == null,
+                            minLines = 2,
+                            maxLines = 5,
+                        )
+                    } else {
+                        Text(
+                            text = stringResource(id = R.string.settings_excluded_routes_android_version),
+                            modifier = Modifier.padding(all = 14.dp),
+                        )
+                    }
+                }
+            }
             ItemsGroup(title = stringResource(id = R.string.settings_loopback_proxy)) {
                 if (state.settings.serviceMode == ServiceMode.VPN) {
                     SettingSwitchItem(
@@ -185,8 +250,17 @@ private fun InboundContent(
                     BaseHorizontalDivider()
                     ProxyPortField(
                         input = localInput,
-                        otherPort = lanPort,
+                        reservedPorts = listOfNotNull(lanPort, localHttpPort, lanHttpPort),
+                        title = if (localHttpPort == null) R.string.settings_proxy_port else R.string.settings_socks_port,
                         onChange = { localInput = it },
+                    )
+                    BaseHorizontalDivider()
+                    ProxyPortField(
+                        input = localHttpInput,
+                        reservedPorts = listOfNotNull(localPort, lanPort, lanHttpPort),
+                        title = R.string.settings_http_port,
+                        optional = true,
+                        onChange = { localHttpInput = it },
                     )
                     BaseHorizontalDivider()
                     SettingSwitchItem(
@@ -211,7 +285,9 @@ private fun InboundContent(
             ItemsGroup(title = stringResource(id = R.string.settings_allow_lan_title)) {
                 SettingSwitchItem(
                     title = stringResource(id = R.string.settings_allow_lan_title),
-                    subtitle = stringResource(R.string.settings_allow_lan_subtitle, state.settings.proxyOptions.lanPort),
+                    subtitle = proxy.lanHttpPort?.let { port ->
+                        stringResource(R.string.settings_allow_lan_split_subtitle, proxy.lanPort, port)
+                    } ?: stringResource(R.string.settings_allow_lan_subtitle, proxy.lanPort),
                     checked = state.settings.enableLocalProxy,
                     onCheckedChange = { enabled ->
                         onEvent(SettingsEvent.Toggle(
@@ -224,8 +300,17 @@ private fun InboundContent(
                     BaseHorizontalDivider()
                     ProxyPortField(
                         input = lanInput,
-                        otherPort = localPort,
+                        reservedPorts = listOfNotNull(localPort, localHttpPort, lanHttpPort),
+                        title = if (lanHttpPort == null) R.string.settings_proxy_port else R.string.settings_socks_port,
                         onChange = { lanInput = it },
+                    )
+                    BaseHorizontalDivider()
+                    ProxyPortField(
+                        input = lanHttpInput,
+                        reservedPorts = listOfNotNull(localPort, lanPort, localHttpPort),
+                        title = R.string.settings_http_port,
+                        optional = true,
+                        onChange = { lanHttpInput = it },
                     )
                     BaseHorizontalDivider()
                     LanProxyCredentialsSection(
@@ -263,14 +348,16 @@ private fun TunnelMtuField(
 @Composable
 private fun ProxyPortField(
     input: String,
-    otherPort: Int?,
+    reservedPorts: List<Int>,
+    @StringRes title: Int,
+    optional: Boolean = false,
     onChange: (String) -> Unit,
 ) {
     var editing by rememberSaveable { mutableStateOf(false) }
     var draft by rememberSaveable { mutableStateOf(input) }
     SettingsValueRow(
-        title = stringResource(id = R.string.settings_proxy_port),
-        value = input,
+        title = stringResource(id = title),
+        value = input.ifEmpty { stringResource(id = R.string.settings_proxy_shared_port) },
         onClick = {
             draft = input
             editing = true
@@ -278,10 +365,10 @@ private fun ProxyPortField(
     )
     if (editing) {
         val port = draft.toIntOrNull()
-        val valid = port in 1024..65535 && port != otherPort
+        val valid = (optional && draft.isEmpty()) || (port != null && port in 1024..65535 && port !in reservedPorts)
         AlertDialog(
             onDismissRequest = { editing = false },
-            title = { Text(text = stringResource(id = R.string.settings_proxy_port)) },
+            title = { Text(text = stringResource(id = title)) },
             text = {
                 OutlinedTextField(
                     value = draft,
@@ -292,7 +379,13 @@ private fun ProxyPortField(
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     isError = !valid,
-                    supportingText = { Text(text = stringResource(id = R.string.settings_proxy_port_hint)) },
+                    supportingText = {
+                        Text(text = stringResource(id = if (optional) {
+                            R.string.settings_http_port_hint
+                        } else {
+                            R.string.settings_proxy_port_hint
+                        }))
+                    },
                 )
             },
             confirmButton = {
@@ -312,6 +405,21 @@ private fun ProxyPortField(
                 ) { Text(text = stringResource(id = R.string.cancel)) }
             },
         )
+    }
+}
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private fun normalizeExcludedRoutes(input: String): String? {
+    val routes = input.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }
+    if (routes.size > 128) return null
+    return try {
+        routes.map { route ->
+            val address = InetAddresses.parseNumericAddress(route.substringBefore('/'))
+            val prefix = route.substringAfter('/', "").toInt()
+            IpPrefix(address, prefix).toString()
+        }.distinct().joinToString(separator = "\n")
+    } catch (_: IllegalArgumentException) {
+        null
     }
 }
 

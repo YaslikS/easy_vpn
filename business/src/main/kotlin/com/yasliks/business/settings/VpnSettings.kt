@@ -28,4 +28,5 @@ data class VpnSettings(
     val pingServersOnConnect: Boolean = false,
     val pingSettings: PingSettings = PingSettings(),
     val simpleSettingsMode: Boolean = false,
+    val excludedRoutes: String = "",
 )

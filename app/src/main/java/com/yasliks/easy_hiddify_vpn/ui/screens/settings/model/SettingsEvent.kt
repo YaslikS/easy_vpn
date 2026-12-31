@@ -25,6 +25,7 @@ internal sealed interface SettingsEvent {
     data class ChangeTunnelIpMode(val mode: TunnelIpMode) : SettingsEvent
     data class ChangeTunStack(val stack: TunStack) : SettingsEvent
     data class ChangeProxyOptions(val options: ProxyOptions) : SettingsEvent
+    data class ChangeExcludedRoutes(val value: String) : SettingsEvent
     data class ChangeServiceMode(val mode: ServiceMode) : SettingsEvent
     data class ChangeTlsFragmentation(val settings: TlsFragmentation) : SettingsEvent
     data class ChangeTlsPadding(val settings: TlsPadding) : SettingsEvent
