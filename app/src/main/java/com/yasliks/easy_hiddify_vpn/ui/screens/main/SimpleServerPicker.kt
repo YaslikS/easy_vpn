@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,6 +26,7 @@ import kotlinx.coroutines.launch
 internal fun SimpleServerPicker(
     viewModel: ServerViewModel,
     onRefresh: (String) -> Unit,
+    onRefreshAll: (List<String>) -> Unit,
     onDeleteSubscription: (String) -> Unit,
     onBack: () -> Unit,
     onFinish: () -> Unit,
@@ -49,6 +51,14 @@ internal fun SimpleServerPicker(
             }
         },
         actions = {
+            if (state.subscriptions.isNotEmpty()) {
+                IconButton(onClick = { onRefreshAll(state.subscriptions.map { it.url }) }) {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = stringResource(id = R.string.refresh_subscriptions),
+                    )
+                }
+            }
             if (state.servers.isNotEmpty()) {
                 val pingLabel = stringResource(id = if (state.isPinging) R.string.cancel else R.string.cd_ping_servers)
                 IconButton(

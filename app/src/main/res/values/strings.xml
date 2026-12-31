@@ -1,4 +1,5 @@
 <resources>
+    <string name="refresh_subscriptions">Update subscriptions</string>
     <string name="settings_excluded_routes">Excluded VPN routes</string>
     <string name="settings_excluded_routes_hint">Traffic to these networks bypasses the VPN. Enter IPv4 or IPv6 CIDR prefixes, one per line or separated by commas.</string>
     <string name="settings_excluded_routes_error">Enter up to 128 valid CIDR prefixes, for example 192.168.10.0/24 or fd00:1234::/48.</string>

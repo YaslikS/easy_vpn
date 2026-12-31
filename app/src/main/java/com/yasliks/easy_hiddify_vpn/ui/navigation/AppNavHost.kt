@@ -127,6 +127,7 @@ internal fun AppNavHost(
             SimpleServerPicker(
                 viewModel = hiltViewModel(viewModelStoreOwner = mainEntry),
                 onRefresh = { url -> importViewModel.onEvent(event = ImportEvent.Refresh(url = url)) },
+                onRefreshAll = { urls -> importViewModel.onEvent(event = ImportEvent.RefreshAll(urls = urls)) },
                 onDeleteSubscription = { url -> importViewModel.onEvent(event = ImportEvent.DeleteFromMain(url = url)) },
                 onBack = { navController.popBackStack() },
                 onFinish = { navController.popBackStack<AppRoute.Main>(inclusive = false) },

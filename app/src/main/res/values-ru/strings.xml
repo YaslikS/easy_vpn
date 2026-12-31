@@ -1,4 +1,5 @@
 <resources>
+    <string name="refresh_subscriptions">Обновить подписки</string>
     <string name="settings_excluded_routes">Исключённые маршруты VPN</string>
     <string name="settings_excluded_routes_hint">Трафик к этим сетям идёт в обход VPN. Укажите IPv4- или IPv6-префиксы в формате CIDR, по одному на строку или через запятую.</string>
     <string name="settings_excluded_routes_error">Укажите до 128 корректных CIDR-префиксов, например 192.168.10.0/24 или fd00:1234::/48.</string>

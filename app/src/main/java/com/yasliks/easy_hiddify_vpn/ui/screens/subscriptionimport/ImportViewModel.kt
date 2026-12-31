@@ -40,8 +40,13 @@ internal class ImportViewModel @Inject constructor(
     private val _deleteFailures = Channel<Unit>(capacity = Channel.CONFLATED)
     private var operation: Job? = null
     private val pendingImports = ArrayDeque<ImportRequest>()
+    private var autoPreviewQueue = false
 
     internal fun openDeepLink(requests: List<ImportRequest>) {
+        openQueue(requests = requests)
+    }
+
+    private fun openQueue(requests: List<ImportRequest>) {
         val first = requests.firstOrNull() ?: return
         if (_state.value?.busy == true) return
         open(request = first)
@@ -75,6 +80,7 @@ internal class ImportViewModel @Inject constructor(
                 }
             }
             is ImportEvent.Refresh -> refreshSubscription(url = event.url)
+            is ImportEvent.RefreshAll -> refreshSubscriptions(urls = event.urls)
             is ImportEvent.Delete -> perform { current ->
                 subscriptionImport.delete(url = event.url)
                 current
@@ -111,6 +117,7 @@ internal class ImportViewModel @Inject constructor(
     private fun open(request: ImportRequest) {
         if (_state.value?.busy != true) {
             pendingImports.clear()
+            autoPreviewQueue = false
             _state.value = ImportState(request = request)
         }
     }
@@ -118,6 +125,7 @@ internal class ImportViewModel @Inject constructor(
     private fun close() {
         if (_state.value?.busy != true) {
             pendingImports.clear()
+            autoPreviewQueue = false
             _state.value = null
         }
     }
@@ -162,7 +170,10 @@ internal class ImportViewModel @Inject constructor(
 
     private fun save() {
         if (_state.value?.let { it.saveWorkingOnly && it.workingCount == 0 } == true) return
-        perform { current ->
+        perform(onSuccess = {
+            if (_state.value == null) autoPreviewQueue = false
+            if (autoPreviewQueue) preview()
+        }) { current ->
             val preview = requireNotNull(value = current.preview)
             subscriptionImport.save(
                 preview = preview,
@@ -189,6 +200,15 @@ internal class ImportViewModel @Inject constructor(
         preview()
     }
 
+    private fun refreshSubscriptions(urls: List<String>) {
+        if (_state.value != null || urls.isEmpty()) return
+        openQueue(requests = urls.distinct().map { url ->
+            ImportRequest(input = url, kind = ImportKind.SUBSCRIPTION)
+        })
+        autoPreviewQueue = true
+        preview()
+    }
+
     private fun deleteSubscriptionFromMain(url: String) {
         viewModelScope.launch {
             try {
@@ -204,6 +224,7 @@ internal class ImportViewModel @Inject constructor(
     private fun perform(
         canCancel: Boolean = false,
         pinging: Boolean = false,
+        onSuccess: () -> Unit = {},
         action: suspend (ImportState) -> ImportState?,
     ) {
         val current = _state.value ?: return
@@ -223,6 +244,7 @@ internal class ImportViewModel @Inject constructor(
                 val result = action(draft)
                 ensureActive()
                 _state.value = result
+                onSuccess()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: SocketTimeoutException) {
