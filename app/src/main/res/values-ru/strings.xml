@@ -1,6 +1,5 @@
 <resources>
-    <string name="show_system_apps">Отображать системные приложения</string>
-    <string name="show_system_apps_hint">Меняет только список. Выбор приложений для VPN сохраняется.</string>
+    <string name="apps_installed_only">Установленные</string>
     <string name="settings_background_activity">Фоновая активность</string>
     <string name="settings_background_restriction">Ограничение фоновой активности</string>
     <string name="settings_background_restricted">Ограничена</string>

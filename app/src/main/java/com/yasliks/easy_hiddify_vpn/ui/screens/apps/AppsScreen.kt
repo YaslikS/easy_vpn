@@ -13,7 +13,7 @@ import com.yasliks.business.apps.AppRoutingMode
 import com.yasliks.easy_hiddify_vpn.R
 import com.yasliks.easy_hiddify_vpn.ui.screens.apps.components.AppRoutingModePicker
 import com.yasliks.easy_hiddify_vpn.uikit.components.ScreenWrapper
-import com.yasliks.easy_hiddify_vpn.uikit.components.SettingSwitchItem
+import com.yasliks.easy_hiddify_vpn.ui.screens.apps.components.AppsDropdown
 import com.yasliks.easy_hiddify_vpn.uikit.components.TopBar
 import com.yasliks.easy_hiddify_vpn.ui.screens.apps.components.AppsList
 import com.yasliks.easy_hiddify_vpn.ui.screens.apps.components.AppsSearchField
@@ -69,19 +69,11 @@ private fun AppsContent(
                             )
                         },
                     )
-                    AppRoutingModePicker(
-                        mode = state.routingMode,
-                        enabled = !state.selectionLocked && state.apps != null,
-                        onModeChange = { onEvent(AppsEvent.SetRoutingMode(mode = it)) },
-                    )
+                    AppsPickers(state = state, onEvent = onEvent)
                     AppsSearchField(
                         searchQuery = state.searchQuery,
                         onQueryChange = { onEvent(AppsEvent.Search(query = it)) },
                         modifier = Modifier.padding(top = 8.dp)
-                    )
-                    SystemAppsSwitch(
-                        checked = state.showSystemApps,
-                        onCheckedChange = { onEvent(AppsEvent.ShowSystemApps(enabled = it)) },
                     )
                 }
 
@@ -104,18 +96,10 @@ private fun AppsContent(
         } else {
             Column(modifier = Modifier.fillMaxSize()) {
                 Spacer(modifier = Modifier.height(innerPadding.calculateTopPadding()))
-                AppRoutingModePicker(
-                    mode = state.routingMode,
-                    enabled = !state.selectionLocked && state.apps != null,
-                    onModeChange = { onEvent(AppsEvent.SetRoutingMode(mode = it)) },
-                )
+                AppsPickers(state = state, onEvent = onEvent)
                 AppsSearchField(
                     searchQuery = state.searchQuery,
                     onQueryChange = { onEvent(AppsEvent.Search(query = it)) },
-                )
-                SystemAppsSwitch(
-                    checked = state.showSystemApps,
-                    onCheckedChange = { onEvent(AppsEvent.ShowSystemApps(enabled = it)) },
                 )
                 AppsList(
                     apps = state.apps,
@@ -136,14 +120,28 @@ private fun AppsContent(
 }
 
 @Composable
-private fun SystemAppsSwitch(
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
+private fun AppsPickers(
+    state: AppsUiState,
+    onEvent: (AppsEvent) -> Unit,
 ) {
-    SettingSwitchItem(
-        title = stringResource(id = R.string.show_system_apps),
-        subtitle = stringResource(id = R.string.show_system_apps_hint),
-        checked = checked,
-        onCheckedChange = onCheckedChange,
-    )
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(modifier = Modifier.weight(1f)) {
+            AppRoutingModePicker(
+                mode = state.routingMode,
+                enabled = !state.selectionLocked && state.apps != null,
+                onModeChange = { onEvent(AppsEvent.SetRoutingMode(mode = it)) },
+            )
+        }
+        Box(modifier = Modifier.weight(1f)) {
+            AppsDropdown(
+                selected = state.showSystemApps,
+                options = listOf(true, false),
+                label = { if (it) R.string.filter_all else R.string.apps_installed_only },
+                onChange = { onEvent(AppsEvent.ShowSystemApps(enabled = it)) },
+            )
+        }
+    }
 }

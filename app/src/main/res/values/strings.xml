@@ -1,6 +1,5 @@
 <resources>
-    <string name="show_system_apps">Show system apps</string>
-    <string name="show_system_apps_hint">Changes the list only. Existing VPN selections are kept.</string>
+    <string name="apps_installed_only">Installed</string>
     <string name="settings_background_activity">Background activity</string>
     <string name="settings_background_restriction">Background activity restriction</string>
     <string name="settings_background_restricted">Restricted</string>
