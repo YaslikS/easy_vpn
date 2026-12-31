@@ -12,6 +12,7 @@ internal data class AppsUiState(
     val showSystemApps: Boolean = false,
     val selectionLocked: Boolean = false,
     val routingMode: AppRoutingMode = AppRoutingMode.ONLY_SELECTED,
+    val showRoutingModePicker: Boolean = false,
 ) {
     val canEditSelection: Boolean
         get() = !selectionLocked && routingMode != AppRoutingMode.ALL && apps != null

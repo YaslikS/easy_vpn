@@ -128,12 +128,14 @@ private fun AppsPickers(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(modifier = Modifier.weight(1f)) {
-            AppRoutingModePicker(
-                mode = state.routingMode,
-                enabled = !state.selectionLocked && state.apps != null,
-                onModeChange = { onEvent(AppsEvent.SetRoutingMode(mode = it)) },
-            )
+        if (state.showRoutingModePicker) {
+            Box(modifier = Modifier.weight(1f)) {
+                AppRoutingModePicker(
+                    mode = state.routingMode,
+                    enabled = !state.selectionLocked && state.apps != null,
+                    onModeChange = { onEvent(AppsEvent.SetRoutingMode(mode = it)) },
+                )
+            }
         }
         Box(modifier = Modifier.weight(1f)) {
             AppsDropdown(

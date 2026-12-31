@@ -35,6 +35,7 @@ internal class AndroidAppsRepository @Inject constructor(
         val mode = stored.routingMode()
         val bypassed = stored.bypassedAppPackagesList.toSet()
         AppRoutingSelection(
+            simpleMode = stored.simpleSettingsMode,
             mode = mode,
             apps = apps.map { app ->
                 InstalledApp(
@@ -65,7 +66,9 @@ internal class AndroidAppsRepository @Inject constructor(
         vpn.connected.value || vpn.connectionState.value.isTransitioning || singBox.active
 
     override suspend fun setRoutingMode(mode: AppRoutingMode) = gate.update(isLocked = ::isSelectionLocked) {
-        settings.updateData { it.toBuilder().setAppRoutingMode(mode.toStoredMode()).build() }
+        settings.updateData { stored ->
+            if (stored.simpleSettingsMode) stored else stored.toBuilder().setAppRoutingMode(mode.toStoredMode()).build()
+        }
     }
 
     override suspend fun toggleApp(

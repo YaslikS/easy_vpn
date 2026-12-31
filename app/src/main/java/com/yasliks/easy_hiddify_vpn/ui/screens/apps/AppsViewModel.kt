@@ -50,6 +50,7 @@ internal class AppsViewModel @Inject constructor(
             showSystemApps = includeSystem,
             selectionLocked = selectionLocked,
             routingMode = selection.mode,
+            showRoutingModePicker = !selection.simpleMode,
         )
     }.stateIn(
         scope = viewModelScope,
