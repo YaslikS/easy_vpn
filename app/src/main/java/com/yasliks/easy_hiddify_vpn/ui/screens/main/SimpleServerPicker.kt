@@ -1,6 +1,5 @@
 package com.yasliks.easy_hiddify_vpn.ui.screens.main
 
-import android.content.res.Configuration
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -19,6 +18,7 @@ import com.yasliks.easy_hiddify_vpn.R
 import com.yasliks.easy_hiddify_vpn.ui.screens.main.components.ServersListSection
 import com.yasliks.easy_hiddify_vpn.ui.screens.main.model.MainEvent
 import com.yasliks.easy_hiddify_vpn.uikit.components.ScreenWrapper
+import com.yasliks.easy_hiddify_vpn.uikit.components.useSideBySideLayout
 import kotlinx.coroutines.launch
 
 @Composable
@@ -72,7 +72,7 @@ internal fun SimpleServerPicker(
             modifier = Modifier.fillMaxSize()
                 .padding(padding)
                 .then(
-                    if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+                    if (useSideBySideLayout()) {
                         Modifier.wrapContentWidth(align = Alignment.CenterHorizontally)
                             .width((configuration.screenWidthDp * 0.6f).dp)
                     } else {
