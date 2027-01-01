@@ -124,7 +124,6 @@ internal fun ServersHeaderSection(
     buttonContentColor: Color,
     onPingClick: () -> Unit,
     onImportClick: () -> Unit,
-    onAddServerClick: () -> Unit
 ) {
     val cancelPingDescription = stringResource(id = R.string.cancel)
     Row(
@@ -168,56 +167,20 @@ internal fun ServersHeaderSection(
             }
         }
 
-        ServerAddMenu(
-            onImportClick = onImportClick,
-            onAddServerClick = onAddServerClick,
-        ) { openMenu ->
-            OutlinedButton(
-                onClick = openMenu,
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-                modifier = Modifier.height(32.dp),
-                border = BorderStroke(width = 1.dp, color = buttonBorderColor),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = buttonContentColor),
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(text = stringResource(id = R.string.add), style = VpnTheme.typography.caption, maxLines = 1)
-            }
-        }
-    }
-}
-
-@Composable
-internal fun ServerAddMenu(
-    onImportClick: () -> Unit,
-    onAddServerClick: () -> Unit,
-    button: @Composable (() -> Unit) -> Unit,
-) {
-    var showAddMenu by remember { mutableStateOf(false) }
-    Box {
-        button { showAddMenu = true }
-        DropdownMenu(
-            expanded = showAddMenu,
-            onDismissRequest = { showAddMenu = false },
+        OutlinedButton(
+            onClick = onImportClick,
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+            modifier = Modifier.height(32.dp),
+            border = BorderStroke(width = 1.dp, color = buttonBorderColor),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = buttonContentColor),
         ) {
-            DropdownMenuItem(
-                text = { Text(text = stringResource(id = R.string.import_menu_server)) },
-                onClick = {
-                    showAddMenu = false
-                    onAddServerClick()
-                },
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
             )
-            DropdownMenuItem(
-                text = { Text(text = stringResource(id = R.string.import_servers)) },
-                onClick = {
-                    showAddMenu = false
-                    onImportClick()
-                },
-            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(text = stringResource(id = R.string.add), style = VpnTheme.typography.caption, maxLines = 1)
         }
     }
 }

@@ -6,7 +6,9 @@ import com.yasliks.business.subscriptions.domain.ImportKind
 import com.yasliks.business.subscriptions.domain.ImportParser
 import com.yasliks.business.subscriptions.domain.ImportPreview
 import com.yasliks.business.subscriptions.domain.ImportRequest
+import com.yasliks.business.subscriptions.domain.ServerConfigSize
 import com.yasliks.business.subscriptions.domain.SubscriptionRequestOptions
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -52,7 +54,17 @@ class SubscriptionImport internal constructor(
         }
         require(preview.servers.isNotEmpty())
         require(request.kind != ImportKind.SERVER || (preview.servers.size == 1 && preview.skipped == 0))
-        return preview.copy(subscription = content?.subscription)
+        val name = request.name.trim().takeIf { it.isNotEmpty() }
+        require(name == null || name.length <= 200)
+        val subscription = content?.subscription
+        if (name == null) return preview.copy(subscription = subscription)
+        if (subscription != null) return preview.copy(subscription = subscription.copy(title = name))
+        val server = preview.servers.singleOrNull() ?: return preview
+        require(ServerConfigSize.fitsDatabase(
+            name = name,
+            config = server.config,
+        ))
+        return preview.copy(servers = persistentListOf(server.copy(name = name)))
     }
 
     suspend fun save(

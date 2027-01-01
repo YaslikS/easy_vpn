@@ -290,7 +290,9 @@
     <string name="import_servers">Импорт серверов</string>
     <string name="servers_added">Добавленные</string>
     <string name="servers_subscription">Подписка</string>
-    <string name="import_input">Ссылка на сервер, подписка или JSON</string>
+    <string name="import_input">Ссылки на серверы, подписки или JSON</string>
+    <string name="import_optional_name">Название (необязательно)</string>
+    <string name="import_optional_name_hint">Применяется при добавлении одного сервера или одной подписки.</string>
     <string name="import_paste">Вставить данные для импорта</string>
     <string name="server_unnamed">Сервер без имени</string>
     <string name="import_subscriptions">Сохранённые подписки</string>

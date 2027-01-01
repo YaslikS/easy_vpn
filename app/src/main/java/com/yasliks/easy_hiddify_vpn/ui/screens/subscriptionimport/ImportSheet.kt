@@ -39,7 +39,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Switch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Modifier
@@ -57,6 +56,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.yasliks.easy_hiddify_vpn.R
 import com.yasliks.business.servers.SavedServer
 import com.yasliks.business.servers.LatencyStatus
+import com.yasliks.business.subscriptions.domain.ImportKind
 import com.yasliks.easy_hiddify_vpn.ui.components.common.ServerItem
 import com.yasliks.easy_hiddify_vpn.uikit.components.dividedItems
 import com.yasliks.easy_hiddify_vpn.uikit.components.listPanel
@@ -121,8 +121,9 @@ private fun ImportSheet(
         ),
     ) {
         Row(
-            modifier = Modifier.fillMaxHeight(0.9f).fillMaxWidth().imePadding()
-                .padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth().imePadding()
+                .then(if (state.draft.preview != null) Modifier.fillMaxHeight(0.9f) else Modifier)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             ImportControls(
@@ -131,7 +132,11 @@ private fun ImportSheet(
                 splitPreview = splitPreview,
                 inlineWorkingSwitch = inlineWorkingSwitch,
                 onEvent = onEvent,
-                modifier = Modifier.weight(1f).fillMaxHeight(),
+                modifier = if (state.draft.preview != null) {
+                    Modifier.weight(1f).fillMaxHeight()
+                } else {
+                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                },
             )
             if (splitPreview) {
                 ImportPreviewList(
@@ -176,7 +181,9 @@ private fun ImportControls(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = stringResource(id = R.string.import_servers),
+                    text = stringResource(id = if (state.draft.preview == null &&
+                        state.draft.request.kind == ImportKind.AUTO
+                    ) R.string.add_server else R.string.import_servers),
                     modifier = Modifier.weight(1f),
                     style = VpnTheme.typography.screenTitle,
                 )
@@ -207,6 +214,17 @@ private fun ImportControls(
                 Text(text = stringResource(R.string.import_remaining_subscriptions, state.draft.remainingImports))
             }
             if (state.draft.preview == null) {
+                if (state.draft.request.kind == ImportKind.AUTO) {
+                    OutlinedTextField(
+                        value = state.draft.request.name,
+                        onValueChange = { onEvent(ImportEvent.EditName(name = it.take(200))) },
+                        label = { Text(text = stringResource(id = R.string.import_optional_name)) },
+                        supportingText = { Text(text = stringResource(id = R.string.import_optional_name_hint)) },
+                        enabled = !state.draft.busy,
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
                 OutlinedTextField(
                     value = state.draft.request.input,
                     onValueChange = { onEvent(ImportEvent.EditInput(input = it)) },
@@ -248,9 +266,7 @@ private fun ImportControls(
                 }
             }
             }
-            if (state.draft.preview == null) {
-                Spacer(modifier = Modifier.weight(1f))
-            } else if (!splitPreview) {
+            if (state.draft.preview != null && !splitPreview) {
                 ImportPreviewList(
                     state = state,
                     simpleMode = simpleMode,

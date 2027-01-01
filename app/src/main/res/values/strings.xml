@@ -308,7 +308,9 @@
     <string name="import_servers">Import servers</string>
     <string name="servers_added">Added</string>
     <string name="servers_subscription">Subscription</string>
-    <string name="import_input">Server link, subscription URL, or JSON</string>
+    <string name="import_input">Server links, subscription URLs, or JSON</string>
+    <string name="import_optional_name">Name (optional)</string>
+    <string name="import_optional_name_hint">Applies when adding one server or one subscription.</string>
     <string name="import_paste">Paste import input</string>
     <string name="server_unnamed">Unnamed server</string>
     <string name="import_subscriptions">Saved subscriptions</string>

@@ -153,7 +153,6 @@ internal fun MainContent(
                             buttonContentColor = buttonContentColor,
                             onPingClick = { onEvent(MainEvent.ToggleLatencyTest) },
                             onImportClick = { onEvent(MainEvent.Import) },
-                            onAddServerClick = { onEvent(MainEvent.Edit()) },
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         ServersListSection(

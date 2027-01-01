@@ -22,6 +22,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -43,6 +44,7 @@ internal class ImportViewModel @Inject constructor(
     private var operation: Job? = null
     private val pendingImports = ArrayDeque<ImportRequest>()
     private var autoPreviewQueue = false
+    private var usePendingPreviews = false
 
     internal fun openDeepLink(requests: List<ImportRequest>) {
         openQueue(requests = requests)
@@ -79,6 +81,11 @@ internal class ImportViewModel @Inject constructor(
                         request = it.copy(input = event.input),
                         error = ImportError.NONE,
                     )
+                }
+            }
+            is ImportEvent.EditName -> _state.value?.let {
+                if (!it.busy && it.preview == null) {
+                    _state.value = it.copy(request = it.request.copy(name = event.name))
                 }
             }
             is ImportEvent.Refresh -> refreshSubscription(url = event.url)
@@ -120,6 +127,7 @@ internal class ImportViewModel @Inject constructor(
         if (_state.value?.busy != true) {
             pendingImports.clear()
             autoPreviewQueue = false
+            usePendingPreviews = false
             _state.value = ImportState(request = request)
         }
     }
@@ -128,15 +136,28 @@ internal class ImportViewModel @Inject constructor(
         if (_state.value?.busy != true) {
             pendingImports.clear()
             autoPreviewQueue = false
+            usePendingPreviews = false
             _state.value = null
         }
     }
 
     private fun preview() {
         val request = _state.value?.request ?: return
-        perform(stage = "download or parse preview", canCancel = request.isSubscription) { draft ->
-            val pending = if (autoPreviewQueue) subscriptionRepository.getPendingPreview(url = request.input) else null
-            draft.copy(preview = pending ?: subscriptionImport.preview(request = request))
+        perform(stage = "download or parse preview", canCancel = true) { draft ->
+            val requests = request.individualRequests()
+            val first = requests.first()
+            val pending = if (usePendingPreviews) subscriptionRepository.getPendingPreview(url = first.input) else null
+            val result = pending ?: subscriptionImport.preview(request = first)
+            currentCoroutineContext().ensureActive()
+            if (requests.size > 1) {
+                pendingImports.addAll(requests.drop(1))
+                autoPreviewQueue = true
+            }
+            draft.copy(
+                request = first,
+                preview = result,
+                remainingImports = pendingImports.size,
+            )
         }
     }
 
@@ -209,6 +230,7 @@ internal class ImportViewModel @Inject constructor(
             ImportRequest(input = url, kind = ImportKind.SUBSCRIPTION)
         })
         autoPreviewQueue = true
+        usePendingPreviews = true
         preview()
     }
 

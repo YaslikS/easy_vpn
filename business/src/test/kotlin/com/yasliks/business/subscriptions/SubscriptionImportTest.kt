@@ -23,6 +23,51 @@ class SubscriptionImportTest {
     )
 
     @Test
+    fun unifiedInputGroupsManualServersAndQueuesDistinctSubscriptions() {
+        val requests = ImportRequest(
+            input = """
+                https://example.test/first
+                vless://id@vpn.example:443#First
+                https://example.test/second
+                https://example.test/first
+                vless://id@other.example:443#Second
+            """.trimIndent(),
+            kind = ImportKind.AUTO,
+            name = "Ignored for multiple entries",
+        ).individualRequests()
+
+        assertEquals(listOf(ImportKind.SERVERS, ImportKind.SUBSCRIPTION, ImportKind.SUBSCRIPTION), requests.map { it.kind })
+        assertEquals(2, requests.first().input.lines().size)
+        assertEquals(listOf("https://example.test/first", "https://example.test/second"), requests.drop(1).map { it.input })
+        assertTrue(requests.all { it.name.isEmpty() })
+    }
+
+    @Test
+    fun optionalNameOverridesTheTitleOfASingleServerOrSubscription() = runBlocking {
+        val repository = RecordingRepository()
+        val importer = SubscriptionImport(
+            repository = repository,
+            download = { source, _ ->
+                SubscriptionContent(
+                    text = "vless://id@vpn.example:443#Original",
+                    subscription = Subscription(url = source.toString(), title = "Original subscription"),
+                )
+            },
+        )
+        val server = importer.preview(request = ImportRequest(
+            input = "vless://id@vpn.example:443#Original",
+            kind = ImportKind.AUTO,
+            name = " Custom server ",
+        ))
+        val subscription = importer.preview(request = request.copy(name = "Custom subscription"))
+
+        assertEquals("Custom server", server.servers.single().name)
+        assertEquals("Custom subscription", subscription.subscription?.title)
+        assertEquals("Original", subscription.servers.single().name)
+        assertTrue(repository.saves.isEmpty())
+    }
+
+    @Test
     fun cancelledRefreshLeavesTheSavedSubscriptionUntouched() = runBlocking {
         val repository = RecordingRepository()
         val downloadStarted = CompletableDeferred<Unit>()
