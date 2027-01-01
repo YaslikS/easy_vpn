@@ -125,7 +125,6 @@ internal fun MainContent(
                         onChooseServer = onChooseServer,
                         onReviewUpdates = onReviewUpdates,
                         onImport = { onEvent(MainEvent.Import) },
-                        onAddServer = { onEvent(MainEvent.Edit()) },
                     )
                 } else MainScreenLayout(
                     isLandscape = isLandscape,

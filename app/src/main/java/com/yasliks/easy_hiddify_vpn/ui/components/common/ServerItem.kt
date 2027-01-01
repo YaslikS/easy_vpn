@@ -60,6 +60,14 @@ internal fun ServerItem(
     isPinging: Boolean = false,
     hideSettings: Boolean = false,
 ) {
+    val displayName = remember(server.name, server.config, hideSettings) {
+        if (hideSettings) {
+            server.name.substringBefore("serverDescription=").trimEnd(' ', '\t', '\n', '?', '&')
+                .takeUnless { it.isBlank() || it == server.config || "://" in it || it.startsWith('{') }
+        } else {
+            server.name
+        }
+    } ?: stringResource(id = R.string.server_unnamed)
     val colors = MaterialTheme.colorScheme
     val textColor by animateColorAsState(
         targetValue = if (isVpnActive) VpnTheme.colors.onConnectedSurface else colors.onSurface,
@@ -78,7 +86,7 @@ internal fun ServerItem(
         onPrimaryAction = { actions?.onEdit?.invoke() },
         onDelete = { actions?.onDelete?.invoke() },
         deleteTitle = stringResource(id = R.string.delete_server_dialog_title),
-        deleteMessage = stringResource(R.string.delete_server_dialog_desc, server.name),
+        deleteMessage = stringResource(R.string.delete_server_dialog_desc, displayName),
         modifier = modifier,
         enabled = actions != null,
         primaryActionEnabled = !isCurrentConnected && !hideSettings,
@@ -94,7 +102,7 @@ internal fun ServerItem(
             modifier = if (actions == null) Modifier else Modifier.clickable(onClick = actions.onConnect),
             leading = {
                 ServerAvatar(
-                    name = server.name,
+                    name = displayName,
                     isSelected = isSelected,
                     isCurrentConnected = isCurrentConnected,
                     isVpnActive = isVpnActive,
@@ -119,7 +127,7 @@ internal fun ServerItem(
         ) {
             Column {
                 ServerItemTitle(
-                    name = server.name,
+                    name = displayName,
                     isSelected = isSelected,
                     isCurrentConnected = isCurrentConnected,
                     isVpnActive = isVpnActive,

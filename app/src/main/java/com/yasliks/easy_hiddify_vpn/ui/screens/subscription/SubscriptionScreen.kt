@@ -86,6 +86,7 @@ import kotlinx.collections.immutable.toImmutableList
 @Composable
 internal fun SubscriptionRoute(
     url: String,
+    simpleMode: Boolean,
     viewModel: SubscriptionViewModel,
     onRefresh: (String) -> Unit,
     onPreview: (String, ImportPreview) -> Boolean,
@@ -102,6 +103,7 @@ internal fun SubscriptionRoute(
     }
     SubscriptionContent(
         url = url,
+        simpleMode = simpleMode,
         subscription = state.first.firstOrNull { it.url == url },
         servers = remember(state.second, state.first, url) {
             (state.first.firstOrNull { it.url == url }?.sort ?: SubscriptionSort.LATENCY)
@@ -322,6 +324,7 @@ private fun SubscriptionActionRow(
 @Composable
 private fun SubscriptionContent(
     url: String,
+    simpleMode: Boolean,
     subscription: Subscription?,
     servers: ImmutableList<SavedServer>,
     onRefresh: () -> Unit,
@@ -417,7 +420,7 @@ private fun SubscriptionContent(
                 SubscriptionServers(
                     servers = servers,
                     modifier = Modifier.weight(1f),
-                    hideSettings = subscription?.hideServerSettings == true,
+                    hideSettings = simpleMode || subscription?.hideServerSettings == true,
                 )
             }
         } else {
@@ -430,7 +433,7 @@ private fun SubscriptionContent(
                         server = server,
                         index = index,
                         count = servers.size,
-                        hideSettings = subscription?.hideServerSettings == true,
+                        hideSettings = simpleMode || subscription?.hideServerSettings == true,
                     )
                 }
             }

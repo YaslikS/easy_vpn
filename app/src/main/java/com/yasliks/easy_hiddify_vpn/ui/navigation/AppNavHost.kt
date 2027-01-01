@@ -56,6 +56,7 @@ internal fun AppNavHost(
     runOpeningBehavior: Boolean = true,
     navController: NavHostController,
     importViewModel: ImportViewModel,
+    simpleMode: Boolean,
     logs: Flow<ImmutableList<VpnLogEntry>>,
 ) {
     NavHost(
@@ -140,6 +141,7 @@ internal fun AppNavHost(
         composable<AppRoute.SubscriptionSettings> { entry ->
             SubscriptionRoute(
                 url = entry.toRoute<AppRoute.SubscriptionSettings>().url,
+                simpleMode = simpleMode,
                 viewModel = hiltViewModel(),
                 onRefresh = { url -> importViewModel.onEvent(event = ImportEvent.Refresh(url = url)) },
                 onPreview = { url, preview ->

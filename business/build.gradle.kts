@@ -20,5 +20,6 @@ dependencies {
     api(libs.coroutine.core)
     api(libs.kotlinx.collections.immutable)
     implementation(libs.okhttp)
+    implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
 }

@@ -46,7 +46,10 @@ internal fun AppContent(
                 destination?.hasRoute<AppRoute.SimpleServerGroups>() != true,
             isConnected = state.isConnected,
         )
-        ImportRoute(viewModel = importViewModel)
+        ImportRoute(
+            viewModel = importViewModel,
+            simpleMode = state.simpleMode,
+        )
         if (state.showPermissionDialog) {
             InfoDialog(
                 title = stringResource(id = R.string.permission_dialog_title),
@@ -85,6 +88,7 @@ internal fun AppContent(
                 runOpeningBehavior = runOpeningBehavior,
                 navController = navController,
                 importViewModel = importViewModel,
+                simpleMode = state.simpleMode,
                 logs = logSource.entries,
             )
         }

@@ -10,6 +10,31 @@ import java.util.Base64
 
 class ImportParserTest {
     @Test
+    fun importsRawJsonAsOneServerWithoutRewritingIt() {
+        val config = """
+            {
+                "remarks": "Test server",
+                "outbounds": [{"type": "direct"}]
+            }
+        """.trimIndent()
+
+        val preview = ImportParser.parse(input = config)
+
+        assertEquals("Test server", preview.servers.single().name)
+        assertEquals(config, preview.servers.single().config)
+        assertEquals(0, preview.skipped)
+    }
+
+    @Test
+    fun rejectsMalformedJsonAndJsonWithoutServerOutbounds() {
+        listOf("{", """{"error":"Unknown client"}""", """{"outbounds":[{}]}""").forEach { input ->
+            val preview = ImportParser.parse(input = input)
+            assertEquals(0, preview.servers.size)
+            assertEquals(1, preview.skipped)
+        }
+    }
+
+    @Test
     fun readsSubscriptionTitleAndFallsBackWithoutQueryParameters() {
         val title = "My subscription 🌐"
         val encoded = Base64.getEncoder().encodeToString(title.toByteArray())

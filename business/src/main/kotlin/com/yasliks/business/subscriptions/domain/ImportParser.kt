@@ -1,6 +1,12 @@
 package com.yasliks.business.subscriptions.domain
 
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.net.URI
 import java.net.URLDecoder
 import java.util.Base64
@@ -19,6 +25,7 @@ internal object ImportParser {
     fun parse(input: String): ImportPreview {
         require(input.length <= MAX_BYTES)
         val text = input.trim().removePrefix("\uFEFF").trim()
+        if (text.startsWith('{')) return parseJson(input = text)
         val decoded = if (text.contains(other = "://")) text else decode(text = text) ?: text
         val servers = linkedMapOf<String, ImportedServer>()
         var skipped = 0
@@ -33,6 +40,33 @@ internal object ImportParser {
         return ImportPreview(
             servers = servers.values.toImmutableList(),
             skipped = skipped,
+        )
+    }
+
+    private fun parseJson(input: String): ImportPreview {
+        val profile = try {
+            Json.parseToJsonElement(input) as? JsonObject
+        } catch (_: SerializationException) {
+            null
+        }
+        val outbounds = profile?.get("outbounds") as? JsonArray
+        if (outbounds.isNullOrEmpty() || outbounds.any { outbound ->
+                outbound !is JsonObject || sequenceOf("type", "protocol").none { key ->
+                    (outbound[key] as? JsonPrimitive)?.let { it.isString && it.content.isNotBlank() } == true
+                }
+            }
+        ) {
+            return ImportPreview(servers = persistentListOf(), skipped = 1)
+        }
+        val name = sequenceOf("remarks", "name").mapNotNull { key ->
+            (profile[key] as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()
+        }.firstOrNull { it.isNotBlank() } ?: "JSON"
+        if (!ServerConfigSize.fitsDatabase(name = name, config = input)) {
+            return ImportPreview(servers = persistentListOf(), skipped = 1)
+        }
+        return ImportPreview(
+            servers = persistentListOf(ImportedServer(name = name, config = input)),
+            skipped = 0,
         )
     }
 

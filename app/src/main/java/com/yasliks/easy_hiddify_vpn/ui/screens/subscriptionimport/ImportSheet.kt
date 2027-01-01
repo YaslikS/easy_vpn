@@ -30,7 +30,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -42,6 +44,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -64,9 +67,13 @@ import com.yasliks.easy_hiddify_vpn.ui.screens.subscriptionimport.model.ImportEr
 import com.yasliks.easy_hiddify_vpn.ui.screens.subscriptionimport.model.ImportEvent
 import com.yasliks.easy_hiddify_vpn.ui.screens.subscriptionimport.model.ImportUiState
 import com.yasliks.easy_hiddify_vpn.uikit.theme.VpnTheme
+import kotlinx.coroutines.launch
 
 @Composable
-internal fun ImportRoute(viewModel: ImportViewModel) {
+internal fun ImportRoute(
+    viewModel: ImportViewModel,
+    simpleMode: Boolean,
+) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(viewModel, lifecycle, context) {
@@ -84,6 +91,7 @@ internal fun ImportRoute(viewModel: ImportViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     ImportSheet(
         state = state,
+        simpleMode = simpleMode,
         onEvent = viewModel::onEvent,
     )
 }
@@ -92,6 +100,7 @@ internal fun ImportRoute(viewModel: ImportViewModel) {
 @Composable
 private fun ImportSheet(
     state: ImportUiState,
+    simpleMode: Boolean,
     onEvent: (ImportEvent) -> Unit,
 ) {
     if (state.draft == null) return
@@ -118,6 +127,7 @@ private fun ImportSheet(
         ) {
             ImportControls(
                 state = state,
+                simpleMode = simpleMode,
                 splitPreview = splitPreview,
                 inlineWorkingSwitch = inlineWorkingSwitch,
                 onEvent = onEvent,
@@ -126,6 +136,7 @@ private fun ImportSheet(
             if (splitPreview) {
                 ImportPreviewList(
                     state = state,
+                    simpleMode = simpleMode,
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
             }
@@ -136,6 +147,7 @@ private fun ImportSheet(
 @Composable
 private fun ImportControls(
     state: ImportUiState,
+    simpleMode: Boolean,
     splitPreview: Boolean,
     inlineWorkingSwitch: Boolean,
     onEvent: (ImportEvent) -> Unit,
@@ -144,6 +156,9 @@ private fun ImportControls(
     if (state.draft == null) return
     val now by rememberSubscriptionTime()
     val focusManager = LocalFocusManager.current
+    val clipboard = LocalClipboard.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -198,6 +213,22 @@ private fun ImportControls(
                     label = { Text(text = stringResource(id = R.string.import_input)) },
                     enabled = !state.draft.busy,
                     maxLines = 4,
+                    trailingIcon = {
+                        IconButton(
+                            enabled = !state.draft.busy,
+                            onClick = {
+                                scope.launch {
+                                    val input = clipboard.getClipEntry()?.clipData?.getItemAt(0)?.coerceToText(context)
+                                    if (!input.isNullOrBlank()) onEvent(ImportEvent.EditInput(input = input.toString()))
+                                }
+                            },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ContentPaste,
+                                contentDescription = stringResource(id = R.string.import_paste),
+                            )
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 )
             } else {
@@ -220,7 +251,11 @@ private fun ImportControls(
             if (state.draft.preview == null) {
                 Spacer(modifier = Modifier.weight(1f))
             } else if (!splitPreview) {
-                ImportPreviewList(state = state, modifier = Modifier.weight(1f))
+                ImportPreviewList(
+                    state = state,
+                    simpleMode = simpleMode,
+                    modifier = Modifier.weight(1f),
+                )
             }
             if (state.draft.isPinging) {
                 Text(
@@ -299,6 +334,7 @@ private fun ImportControls(
 @Composable
 private fun ImportPreviewList(
     state: ImportUiState,
+    simpleMode: Boolean,
     modifier: Modifier,
 ) {
     val draft = state.draft ?: return
@@ -311,7 +347,7 @@ private fun ImportPreviewList(
             key = { it.config },
         ) { server ->
             ServerItem(
-                hideSettings = state.subscriptions.any {
+                hideSettings = simpleMode || state.subscriptions.any {
                     it.url == preview.subscription?.url && it.hideServerSettings
                 },
                 server = SavedServer(
