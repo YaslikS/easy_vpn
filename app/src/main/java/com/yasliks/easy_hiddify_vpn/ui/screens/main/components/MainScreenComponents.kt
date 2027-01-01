@@ -324,7 +324,7 @@ internal fun ServersListSection(
                             expanded = expanded,
                             isConnected = useConnectedColors,
                             onToggle = if (canCollapse) ({ onToggleGroup(groupKey) }) else null,
-                            onRefresh = { onRefreshSubscription(url) },
+                            onRefresh = if (url.isNotEmpty()) ({ onRefreshSubscription(url) }) else null,
                             onAutoSelect = if (url.isNotEmpty()) ({ onConnectFastest(url) }) else onPingManualServers,
                             latencyActionLabel = if (url.isNotEmpty()) {
                                 R.string.auto_select_server
@@ -390,7 +390,7 @@ private fun ServerGroupHeader(
     expanded: Boolean,
     isConnected: Boolean,
     onToggle: (() -> Unit)?,
-    onRefresh: () -> Unit,
+    onRefresh: (() -> Unit)?,
     onAutoSelect: () -> Unit,
     latencyActionLabel: Int,
     autoSelectEnabled: Boolean,
@@ -435,21 +435,6 @@ private fun ServerGroupHeader(
                         else -> MaterialTheme.colorScheme.onSurfaceVariant
                     },
                 )
-                if (expiresAt <= now) {
-                    TextButton(
-                        onClick = onRefresh,
-                        modifier = Modifier.height(32.dp),
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = if (isConnected) VpnTheme.colors.onConnectedSurface else MaterialTheme.colorScheme.primary,
-                        ),
-                        contentPadding = PaddingValues(
-                            horizontal = 12.dp,
-                            vertical = 0.dp,
-                        ),
-                    ) {
-                        Text(text = stringResource(id = R.string.import_refresh))
-                    }
-                }
             }
         }
         IconButton(
@@ -460,6 +445,15 @@ private fun ServerGroupHeader(
                 imageVector = Icons.Default.Speed,
                 contentDescription = stringResource(id = latencyActionLabel),
             )
+        }
+        if (onRefresh != null) {
+            IconButton(onClick = onRefresh) {
+                Icon(
+                    imageVector = Icons.Outlined.Refresh,
+                    contentDescription = stringResource(id = R.string.import_refresh),
+                    tint = if (isConnected) VpnTheme.colors.onConnectedSurface else MaterialTheme.colorScheme.onSurface,
+                )
+            }
         }
         if (onToggle != null) Icon(
             imageVector = Icons.Default.ExpandMore,
